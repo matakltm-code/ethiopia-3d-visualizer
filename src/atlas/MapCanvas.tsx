@@ -22,11 +22,14 @@ import {
   createPolysOutlineGeometry,
   createRadialShadowTexture,
   createWaterGeometry,
+  elevationToColorHex,
   frameRadiusFromBBox,
   lonLatToWorld,
   mixHex,
   shadeHex,
 } from './geoUtils';
+
+export type MapColorMode = 'regions' | 'elevation';
 
 export interface MapCanvasProps {
   depth: AtlasDepth;
@@ -36,6 +39,7 @@ export interface MapCanvasProps {
   reliefBoost: boolean;
   showRift: boolean;
   showLandmarks: boolean;
+  mapMode: MapColorMode;
   tourActive: boolean;
   resetSignal: number;
   onSelectRegion: (regionId: string) => void;
@@ -43,6 +47,7 @@ export interface MapCanvasProps {
   onSelectPlace: (regionId: string, placeId: string) => void;
   onHoverInfo?: (label: string | null) => void;
   onBearingChange?: (deg: number) => void;
+  onReady?: () => void;
 }
 
 interface RegionRig {
@@ -56,6 +61,9 @@ interface RegionRig {
   borderLine: THREE.LineSegments;
   borderMat: THREE.LineBasicMaterial;
   baseColor: THREE.Color;
+  elevationColor: THREE.Color;
+  culturalSideColor: THREE.Color;
+  elevationSideColor: THREE.Color;
   dimColor: THREE.Color;
   baseExtrude: number;
   currentLift: number;
@@ -78,6 +86,9 @@ interface ZoneRig {
   borderLine: THREE.LineSegments;
   borderMat: THREE.LineBasicMaterial;
   baseColor: THREE.Color;
+  elevationColor: THREE.Color;
+  culturalSideColor: THREE.Color;
+  elevationSideColor: THREE.Color;
   dimColor: THREE.Color;
 }
 
@@ -121,6 +132,7 @@ export function MapCanvas({
   reliefBoost,
   showRift,
   showLandmarks,
+  mapMode,
   tourActive,
   resetSignal,
   onSelectRegion,
@@ -128,6 +140,7 @@ export function MapCanvas({
   onSelectPlace,
   onHoverInfo,
   onBearingChange,
+  onReady,
 }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const labelLayerRef = useRef<HTMLDivElement | null>(null);
@@ -142,15 +155,19 @@ export function MapCanvas({
     reliefBoost,
     showRift,
     showLandmarks,
+    mapMode,
     tourActive,
     onSelectRegion,
     onSelectTerritory,
     onSelectPlace,
     onHoverInfo,
     onBearingChange,
+    onReady,
   });
 
   const triggerFlyRef = useRef<((signal: number) => void) | null>(null);
+  const requestRenderRef = useRef<(() => void) | null>(null);
+  const prevCamKeyRef = useRef<string>('');
 
   useEffect(() => {
     const container = containerRef.current;
@@ -164,7 +181,10 @@ export function MapCanvas({
         alpha: false,
       });
     } catch {
-      queueMicrotask(() => setWebglUnavailable(true));
+      queueMicrotask(() => {
+        setWebglUnavailable(true);
+        propsRef.current.onReady?.();
+      });
       return;
     }
 
@@ -405,6 +425,10 @@ export function MapCanvas({
       disposableGeos.push(geo);
 
       const baseColor = new THREE.Color(region.color);
+      const elevHex = elevationToColorHex(region.elevationAvgM);
+      const elevationColor = new THREE.Color(elevHex);
+      const culturalSideColor = new THREE.Color(shadeHex(region.color, 0.42));
+      const elevationSideColor = new THREE.Color(shadeHex(elevHex, 0.42));
       const dimColor = new THREE.Color('#131915');
 
       const topMat = new THREE.MeshStandardMaterial({
@@ -416,7 +440,7 @@ export function MapCanvas({
         emissiveIntensity: 0.04,
       });
       const sideMat = new THREE.MeshStandardMaterial({
-        color: shadeHex(region.color, 0.42),
+        color: culturalSideColor.clone(),
         roughness: 0.92,
         metalness: 0.02,
       });
@@ -529,6 +553,9 @@ export function MapCanvas({
         borderLine,
         borderMat,
         baseColor,
+        elevationColor,
+        culturalSideColor,
+        elevationSideColor,
         dimColor,
         baseExtrude: region.extrudeHeight,
         currentLift: 0,
@@ -558,7 +585,11 @@ export function MapCanvas({
           index % 2 === 0 ? '#f3ecdf' : '#1a140c',
           index % 2 === 0 ? 0.18 : 0.16
         );
+        const zElevHex = elevationToColorHex(zone.elevationM);
         const baseColor = new THREE.Color(toneHex);
+        const elevationColor = new THREE.Color(zElevHex);
+        const culturalSideColor = new THREE.Color(shadeHex(toneHex, 0.36));
+        const elevationSideColor = new THREE.Color(shadeHex(zElevHex, 0.36));
         const dimColor = new THREE.Color('#1a211d');
 
         const topMat = new THREE.MeshStandardMaterial({
@@ -570,7 +601,7 @@ export function MapCanvas({
           emissiveIntensity: 0.05,
         });
         const sideMat = new THREE.MeshStandardMaterial({
-          color: shadeHex(toneHex, 0.36),
+          color: culturalSideColor.clone(),
           roughness: 0.9,
           metalness: 0.02,
         });
@@ -610,12 +641,31 @@ export function MapCanvas({
           borderLine,
           borderMat,
           baseColor,
+          elevationColor,
+          culturalSideColor,
+          elevationSideColor,
           dimColor,
         });
       });
 
       return rig;
     }
+
+    // Active place pulse beacon ring
+    const beaconGeo = new THREE.RingGeometry(0.11, 0.16, 36);
+    beaconGeo.rotateX(-Math.PI / 2);
+    const beaconMat = new THREE.MeshBasicMaterial({
+      color: 0xe2b15a,
+      transparent: true,
+      opacity: 0.72,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const beaconMesh = new THREE.Mesh(beaconGeo, beaconMat);
+    beaconMesh.visible = false;
+    scene.add(beaconMesh);
+    disposableGeos.push(beaconGeo);
+    disposableMats.push(beaconMat);
 
     // Great Rift Valley overlay curve
     const riftCurve = new THREE.CatmullRomCurve3(
@@ -741,6 +791,7 @@ export function MapCanvas({
       computeDesiredCamera(false);
       requestRender();
     };
+    requestRenderRef.current = requestRender;
 
     // Label DOM pool (distinctive landmark symbol badges with overlap culling)
     const projVec = new THREE.Vector3();
@@ -764,7 +815,9 @@ export function MapCanvas({
       'lalibela',
       'gondar',
       'erta-ale',
+      'hadar',
       'harar',
+      'tiya',
       'bonga',
       'konso',
       'hawassa',
@@ -848,10 +901,18 @@ export function MapCanvas({
     // Coalesced on-demand render loop
     let rafId = 0;
     let disposed = false;
+    let readyFired = false;
     let lastTime = performance.now();
     let lastBearing = 999;
     let needsRender = true;
     const camOffsetVec = new THREE.Vector3();
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    function colorDiff(a: THREE.Color, b: THREE.Color): number {
+      return Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
+    }
 
     function requestRender() {
       if (disposed || rafId !== 0) return;
@@ -908,11 +969,13 @@ export function MapCanvas({
         reliefBoost: boost,
         showRift: riftOn,
         showLandmarks: landmarksOn,
+        mapMode: colorMode,
         tourActive: isTour,
       } = propsRef.current;
 
       riftMesh.visible = riftOn;
       const targetScaleY = boost ? 1.65 : 1.0;
+      const colorAlpha = Math.min(dt * 10, 1);
 
       // Adaptive world pick radius for touch-friendly stele picking
       const camDist = camera.position.distanceTo(controls.target);
@@ -966,8 +1029,22 @@ export function MapCanvas({
             const zHovered = hoveredKind === 'zone' && hoveredId === zRig.id;
             const zDimmed = curDepth === 'territory' && selZoneId !== null && !zSelected;
 
-            const zTargetColor = zDimmed ? zRig.dimColor : zRig.baseColor;
-            zRig.topMat.color.lerp(zTargetColor, Math.min(dt * 10, 1));
+            const zActiveTop = colorMode === 'elevation' ? zRig.elevationColor : zRig.baseColor;
+            const zActiveSide =
+              colorMode === 'elevation' ? zRig.elevationSideColor : zRig.culturalSideColor;
+            const zTargetColor = zDimmed ? zRig.dimColor : zActiveTop;
+            const zTargetSideColor = zDimmed ? zRig.dimColor : zActiveSide;
+
+            if (colorDiff(zRig.topMat.color, zTargetColor) > 0.006) {
+              zRig.topMat.color.lerp(zTargetColor, colorAlpha);
+              zRig.topMat.emissive.lerp(zTargetColor, colorAlpha);
+              zRig.sideMat.color.lerp(zTargetSideColor, colorAlpha);
+              stillAnimating = true;
+            } else {
+              zRig.topMat.color.copy(zTargetColor);
+              zRig.topMat.emissive.copy(zTargetColor);
+              zRig.sideMat.color.copy(zTargetSideColor);
+            }
             zRig.topMat.emissiveIntensity = zSelected ? 0.28 : zHovered ? 0.2 : 0.05;
             zRig.borderMat.opacity = zSelected ? 0.95 : zHovered ? 0.72 : 0.24;
           }
@@ -981,8 +1058,23 @@ export function MapCanvas({
           }
         }
 
-        const targetColor = isDimmed ? rig.dimColor : rig.baseColor;
-        rig.topMat.color.lerp(targetColor, Math.min(dt * 10, 1));
+        const activeTopColor = colorMode === 'elevation' ? rig.elevationColor : rig.baseColor;
+        const activeSideColor =
+          colorMode === 'elevation' ? rig.elevationSideColor : rig.culturalSideColor;
+        const targetColor = isDimmed ? rig.dimColor : activeTopColor;
+        const targetSideColor = isDimmed ? rig.dimColor : activeSideColor;
+
+        if (colorDiff(rig.topMat.color, targetColor) > 0.006) {
+          rig.topMat.color.lerp(targetColor, colorAlpha);
+          rig.topMat.emissive.lerp(targetColor, colorAlpha);
+          rig.sideMat.color.lerp(targetSideColor, colorAlpha);
+          stillAnimating = true;
+        } else {
+          rig.topMat.color.copy(targetColor);
+          rig.topMat.emissive.copy(targetColor);
+          rig.sideMat.color.copy(targetSideColor);
+        }
+
         if (isSelected) {
           rig.topMat.emissiveIntensity = 0.14;
           rig.borderMat.opacity = 0.88;
@@ -1016,6 +1108,32 @@ export function MapCanvas({
         pRig.pickMesh.scale.setScalar(pickRadius / Math.max(s, 0.5));
       }
 
+      // Pulse beacon ring beneath the active focused landmark
+      const activePRig =
+        (curDepth === 'place' || isTour) && selPlaceId ? placeRigs.get(selPlaceId) : undefined;
+      const activeRRig = activePRig ? regionRigs.get(activePRig.regionId) : undefined;
+      if (activePRig && activeRRig && (landmarksOn || isTour)) {
+        beaconMesh.visible = true;
+        const scaledTop = activeRRig.baseExtrude * activeRRig.currentScaleY;
+        const zoneLift = activeRRig.id === selRegionId ? 0.056 * activeRRig.zoneReveal : 0;
+        beaconMesh.position.set(
+          activePRig.worldXZ.x,
+          scaledTop + zoneLift + 0.008,
+          activePRig.worldXZ.z
+        );
+        if (!reducedMotion && !isSoftwareGl) {
+          const pulse = (now * 0.0014) % 1;
+          beaconMesh.scale.setScalar(0.85 + pulse * 1.15);
+          beaconMat.opacity = (1 - pulse) * 0.72;
+          stillAnimating = true;
+        } else {
+          beaconMesh.scale.setScalar(1.1);
+          beaconMat.opacity = 0.65;
+        }
+      } else {
+        beaconMesh.visible = false;
+      }
+
       const controlsMoved = controls.update();
       if (controlsMoved) stillAnimating = true;
 
@@ -1030,6 +1148,11 @@ export function MapCanvas({
         needsRender = false;
         renderer.render(scene, camera);
         syncProjectedLabels(container!.clientWidth, container!.clientHeight);
+
+        if (!readyFired) {
+          readyFired = true;
+          propsRef.current.onReady?.();
+        }
 
         if (isSoftwareGl && rawGl instanceof WebGL2RenderingContext) {
           const sync = rawGl.fenceSync(rawGl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -1256,14 +1379,22 @@ export function MapCanvas({
       reliefBoost,
       showRift,
       showLandmarks,
+      mapMode,
       tourActive,
       onSelectRegion,
       onSelectTerritory,
       onSelectPlace,
       onHoverInfo,
       onBearingChange,
+      onReady,
     };
-    triggerFlyRef.current?.(resetSignal);
+    const camKey = `${depth}|${selectedRegionId ?? ''}|${selectedTerritoryId ?? ''}|${selectedPlaceId ?? ''}|${tourActive}|${resetSignal}`;
+    if (camKey !== prevCamKeyRef.current) {
+      prevCamKeyRef.current = camKey;
+      triggerFlyRef.current?.(resetSignal);
+    } else {
+      requestRenderRef.current?.();
+    }
   }, [
     depth,
     selectedRegionId,
@@ -1272,13 +1403,15 @@ export function MapCanvas({
     reliefBoost,
     showRift,
     showLandmarks,
+    mapMode,
     tourActive,
+    resetSignal,
     onSelectRegion,
     onSelectTerritory,
     onSelectPlace,
     onHoverInfo,
     onBearingChange,
-    resetSignal,
+    onReady,
   ]);
 
   if (webglUnavailable) {

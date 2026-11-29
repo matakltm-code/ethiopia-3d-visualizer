@@ -5,6 +5,7 @@ import {
   ETHIOPIA_CENTER_LAT,
   ETHIOPIA_CENTER_LON,
   computeBBoxOfPolys,
+  elevationToColorHex,
   frameRadiusFromBBox,
   lonLatToShapeXY,
   lonLatToWorld,
@@ -68,5 +69,8 @@ describe('geoUtils spatial math', () => {
 
     expect(shadeHex('#ffffff', 0.5)).toBe('#808080');
     expect(mixHex('#000000', '#ffffff', 0.5)).toBe('#808080');
+    expect(elevationToColorHex(-100)).toBe('#9b3f2f');
+    expect(elevationToColorHex(2200)).toMatch(/^#[0-9a-f]{6}$/);
+    expect(elevationToColorHex(4550)).toBe('#d8cfba');
   });
 });

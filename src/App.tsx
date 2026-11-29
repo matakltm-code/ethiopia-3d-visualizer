@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { MapCanvas } from './atlas/MapCanvas';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import type { MapColorMode } from './atlas/MapCanvas';
 import { AtlasHud } from './components/AtlasHud';
 import {
   AtlasDepth,
@@ -9,22 +9,109 @@ import {
   getZoneById,
 } from './data/ethiopiaAtlas';
 
+const MapCanvas = lazy(() =>
+  import('./atlas/MapCanvas').then((m) => ({ default: m.MapCanvas }))
+);
+
+interface InitialUrlState {
+  depth: AtlasDepth;
+  regionId: string | null;
+  zoneId: string | null;
+  placeId: string | null;
+  mapMode: MapColorMode;
+}
+
+function readInitialUrlState(): InitialUrlState {
+  const fallback: InitialUrlState = {
+    depth: 'country',
+    regionId: null,
+    zoneId: null,
+    placeId: null,
+    mapMode: 'regions',
+  };
+  if (typeof window === 'undefined') return fallback;
+
+  const params = new URLSearchParams(window.location.search);
+  const mapMode: MapColorMode = params.get('mode') === 'elevation' ? 'elevation' : 'regions';
+
+  const placeParam = params.get('place');
+  if (placeParam) {
+    const place = getPlaceById(placeParam);
+    if (place) {
+      return {
+        depth: 'place',
+        regionId: place.regionId,
+        zoneId: place.zoneId,
+        placeId: place.id,
+        mapMode,
+      };
+    }
+  }
+
+  const zoneParam = params.get('zone');
+  if (zoneParam) {
+    const zone = getZoneById(zoneParam);
+    if (zone) {
+      return {
+        depth: 'territory',
+        regionId: zone.regionId,
+        zoneId: zone.id,
+        placeId: null,
+        mapMode,
+      };
+    }
+  }
+
+  const regionParam = params.get('region');
+  if (regionParam) {
+    const region = getRegionById(regionParam);
+    if (region) {
+      return {
+        depth: 'region',
+        regionId: region.id,
+        zoneId: null,
+        placeId: null,
+        mapMode,
+      };
+    }
+  }
+
+  return { ...fallback, mapMode };
+}
+
 export default function App() {
-  const [depth, setDepth] = useState<AtlasDepth>('country');
-  const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
-  const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
-  const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
+  const [initialUrl] = useState<InitialUrlState>(readInitialUrlState);
+  const [depth, setDepth] = useState<AtlasDepth>(initialUrl.depth);
+  const [selectedRegionId, setSelectedRegionId] = useState<string | null>(initialUrl.regionId);
+  const [selectedZoneId, setSelectedZoneId] = useState<string | null>(initialUrl.zoneId);
+  const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(initialUrl.placeId);
   const [reliefBoost, setReliefBoost] = useState(false);
   const [showRift, setShowRift] = useState(true);
   const [showLandmarks, setShowLandmarks] = useState(true);
+  const [mapMode, setMapMode] = useState<MapColorMode>(initialUrl.mapMode);
   const [tourActive, setTourActive] = useState(false);
   const [tourPaused, setTourPaused] = useState(false);
   const [tourIndex, setTourIndex] = useState(0);
   const [bearingDeg, setBearingDeg] = useState(0);
   const [resetSignal, setResetSignal] = useState(0);
-  const [sheetOpen, setSheetOpen] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 960 : false
-  );
+  const [sceneReady, setSceneReady] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.innerWidth >= 960 || initialUrl.depth !== 'country';
+  });
+
+  const handleSceneReady = useCallback(() => {
+    setSceneReady(true);
+  }, []);
+
+  // Failsafe so slow devices or throttled WebGL never stay behind the splash
+  useEffect(() => {
+    if (sceneReady) return;
+    const timer = window.setTimeout(() => {
+      setSceneReady(true);
+    }, 2800);
+    return () => window.clearTimeout(timer);
+  }, [sceneReady]);
 
   const selectedRegion = useMemo(() => getRegionById(selectedRegionId), [selectedRegionId]);
 
@@ -39,7 +126,9 @@ export default function App() {
   }, [selectedRegion, selectedPlaceId]);
 
   const focusTourStop = useCallback((idx: number) => {
-    const safeIdx = ((idx % GUIDED_TOUR_STOP_IDS.length) + GUIDED_TOUR_STOP_IDS.length) % GUIDED_TOUR_STOP_IDS.length;
+    const safeIdx =
+      ((idx % GUIDED_TOUR_STOP_IDS.length) + GUIDED_TOUR_STOP_IDS.length) %
+      GUIDED_TOUR_STOP_IDS.length;
     const stopId = GUIDED_TOUR_STOP_IDS[safeIdx];
     const place = getPlaceById(stopId);
     if (!place) return;
@@ -55,8 +144,42 @@ export default function App() {
     }
   }, []);
 
+  // Sync URL query params + document metadata for shareable links & SEO
   useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+    const params = new URLSearchParams(window.location.search);
+    if (selectedRegionId && depth !== 'country') {
+      params.set('region', selectedRegionId);
+    } else {
+      params.delete('region');
+    }
+
+    if (selectedZoneId && (depth === 'territory' || depth === 'place')) {
+      params.set('zone', selectedZoneId);
+    } else {
+      params.delete('zone');
+    }
+
+    if (selectedPlaceId && depth === 'place') {
+      params.set('place', selectedPlaceId);
+    } else {
+      params.delete('place');
+    }
+
+    if (mapMode === 'elevation') {
+      params.set('mode', 'elevation');
+    } else {
+      params.delete('mode');
+    }
+
+    const search = params.toString();
+    const nextUrl = `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+
     const baseTitle = 'Ethiopia 3D Visualizer – Interactive 3D Regional Atlas';
     if (depth === 'place' && selectedPlace && selectedRegion) {
       document.title = `${selectedPlace.name}, ${selectedRegion.shortName} · Ethiopia 3D Visualizer`;
@@ -68,7 +191,7 @@ export default function App() {
       document.title = baseTitle;
     }
 
-    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
+    const canonicalUrl = `${window.location.origin}${window.location.pathname}${search ? `?${search}` : ''}`;
     let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonicalLink) {
       canonicalLink = document.createElement('link');
@@ -84,7 +207,16 @@ export default function App() {
       document.head.appendChild(ogUrlMeta);
     }
     ogUrlMeta.content = canonicalUrl;
-  }, [depth, selectedPlace, selectedRegion, selectedZone]);
+  }, [
+    depth,
+    mapMode,
+    selectedPlace,
+    selectedPlaceId,
+    selectedRegion,
+    selectedRegionId,
+    selectedZone,
+    selectedZoneId,
+  ]);
 
   useEffect(() => {
     if (!tourActive || tourPaused) return;
@@ -225,23 +357,31 @@ export default function App() {
     setSheetOpen((prev) => (typeof open === 'boolean' ? open : !prev));
   }, []);
 
+  const handleToggleMapMode = useCallback(() => {
+    setMapMode((prev) => (prev === 'regions' ? 'elevation' : 'regions'));
+  }, []);
+
   return (
     <main className="relative w-full h-full overflow-hidden bg-[#0c100e] text-[#f3ecdf]">
-      <MapCanvas
-        depth={depth}
-        selectedRegionId={selectedRegionId}
-        selectedTerritoryId={selectedZoneId}
-        selectedPlaceId={selectedPlaceId}
-        reliefBoost={reliefBoost}
-        showRift={showRift}
-        showLandmarks={showLandmarks}
-        tourActive={tourActive}
-        resetSignal={resetSignal}
-        onSelectRegion={handleSelectRegion}
-        onSelectTerritory={handleSelectZone}
-        onSelectPlace={handleSelectPlace}
-        onBearingChange={setBearingDeg}
-      />
+      <Suspense fallback={null}>
+        <MapCanvas
+          depth={depth}
+          selectedRegionId={selectedRegionId}
+          selectedTerritoryId={selectedZoneId}
+          selectedPlaceId={selectedPlaceId}
+          reliefBoost={reliefBoost}
+          showRift={showRift}
+          showLandmarks={showLandmarks}
+          mapMode={mapMode}
+          tourActive={tourActive}
+          resetSignal={resetSignal}
+          onSelectRegion={handleSelectRegion}
+          onSelectTerritory={handleSelectZone}
+          onSelectPlace={handleSelectPlace}
+          onBearingChange={setBearingDeg}
+          onReady={handleSceneReady}
+        />
+      </Suspense>
 
       <AtlasHud
         depth={depth}
@@ -251,6 +391,7 @@ export default function App() {
         reliefBoost={reliefBoost}
         showRift={showRift}
         showLandmarks={showLandmarks}
+        mapMode={mapMode}
         tourActive={tourActive}
         tourPaused={tourPaused}
         tourIndex={tourIndex}
@@ -261,6 +402,7 @@ export default function App() {
         onToggleRelief={() => setReliefBoost((v) => !v)}
         onToggleRift={() => setShowRift((v) => !v)}
         onToggleLandmarks={() => setShowLandmarks((v) => !v)}
+        onToggleMapMode={handleToggleMapMode}
         onToggleTour={handleToggleTour}
         onTourTogglePause={handleTourTogglePause}
         onTourStep={handleTourStep}
@@ -272,6 +414,48 @@ export default function App() {
         onSelectPlace={handleSelectPlace}
         onSetDepth={handleSetDepth}
       />
+
+      {/* Seamless First-Paint Boot Curtain until WebGL Scene Renders Frame 1 */}
+      <div
+        aria-hidden={sceneReady}
+        className={`fixed inset-0 z-40 flex flex-col items-center justify-center px-6 text-center transition-opacity duration-300 ${
+          sceneReady ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        }`}
+        style={{
+          background: 'radial-gradient(circle at 50% 42%, #141c17 0%, #0c100e 68%)',
+        }}
+      >
+        <div
+          className="w-[68px] h-[68px] rounded-full border border-[#e2b15a]/35 flex items-center justify-center mb-5"
+          style={{ animation: 'et-pulse-ring 2s ease-in-out infinite' }}
+        >
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M12 2.5L19.5 7.5L21 15L14.5 21L7.5 19.5L3 12.5L6 5.5L12 2.5Z"
+              stroke="#e2b15a"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+              fill="rgba(31,106,69,0.28)"
+            />
+            <circle cx="11.5" cy="11.5" r="2.2" fill="#e2b15a" />
+          </svg>
+        </div>
+        <div className="display text-2xl font-semibold tracking-tight text-[#f3ecdf]">
+          Ethiopia 3D Visualizer
+        </div>
+        <div className="mt-1.5 text-[13px] text-[#a39886]">
+          Setting the highlands and 3D terrain…
+        </div>
+        <div className="mt-5 w-[170px] h-0.5 bg-[#222a24] rounded-full overflow-hidden">
+          <div
+            className="w-1/2 h-full"
+            style={{
+              background: 'linear-gradient(90deg, transparent, #e2b15a, transparent)',
+              animation: 'et-load-slide 1.25s ease-in-out infinite',
+            }}
+          />
+        </div>
+      </div>
     </main>
   );
 }

@@ -1,20 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Check,
   ChevronDown,
   ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Compass,
   Landmark,
+  Layers,
   Mountain,
   Pause,
   Play,
   Route,
   Search,
+  Share2,
   SkipBack,
   SkipForward,
   Square,
   X,
 } from 'lucide-react';
+import type { MapColorMode } from '../atlas/MapCanvas';
 import {
   AtlasDepth,
   AtlasPlace,
@@ -28,6 +33,18 @@ import {
 } from '../data/ethiopiaAtlas';
 import { LandmarkIcon } from './LandmarkIcon';
 
+const FEATURED_HIGHLIGHT_IDS = [
+  'axum',
+  'lalibela',
+  'gondar',
+  'harar',
+  'konso',
+  'hadar',
+  'tiya',
+  'melka-kunture',
+  'erta-ale',
+] as const;
+
 export interface AtlasHudProps {
   depth: AtlasDepth;
   selectedRegion: AtlasRegion | null;
@@ -36,6 +53,7 @@ export interface AtlasHudProps {
   reliefBoost: boolean;
   showRift: boolean;
   showLandmarks: boolean;
+  mapMode: MapColorMode;
   tourActive: boolean;
   tourPaused: boolean;
   tourIndex: number;
@@ -46,6 +64,7 @@ export interface AtlasHudProps {
   onToggleRelief: () => void;
   onToggleRift: () => void;
   onToggleLandmarks: () => void;
+  onToggleMapMode: () => void;
   onToggleTour: () => void;
   onTourTogglePause: () => void;
   onTourStep: (delta: -1 | 1) => void;
@@ -66,6 +85,7 @@ export function AtlasHud({
   reliefBoost,
   showRift,
   showLandmarks,
+  mapMode,
   tourActive,
   tourPaused,
   tourIndex,
@@ -76,6 +96,7 @@ export function AtlasHud({
   onToggleRelief,
   onToggleRift,
   onToggleLandmarks,
+  onToggleMapMode,
   onToggleTour,
   onTourTogglePause,
   onTourStep,
@@ -89,9 +110,18 @@ export function AtlasHud({
 }: AtlasHudProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [copiedShare, setCopiedShare] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   const filteredResults = useMemo(() => searchAtlas(query), [query]);
+  const featuredHighlights = useMemo(
+    () =>
+      FEATURED_HIGHLIGHT_IDS.map((id) => getPlaceById(id)).filter(
+        (p): p is AtlasPlace => Boolean(p)
+      ),
+    []
+  );
 
   const closeSearch = () => {
     setSearchOpen(false);
@@ -118,6 +148,29 @@ export function AtlasHud({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [depth, onBack, onToggleTour, searchOpen, tourActive]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyShareLink = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(window.location.href);
+      }
+      setCopiedShare(true);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => setCopiedShare(false), 1800);
+    } catch {
+      // Clipboard blocked on insecure context
+    }
+  };
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -164,6 +217,20 @@ export function AtlasHud({
     const matching = selectedRegion.places.filter((p) => p.zoneId === selectedZone.id);
     return matching.length > 0 ? matching : selectedRegion.places;
   }, [selectedRegion, selectedZone]);
+
+  const adjacentPlaceNav = useMemo(() => {
+    if (!selectedPlace || !selectedRegion) return null;
+    const list = selectedRegion.places.length > 1 ? selectedRegion.places : featuredHighlights;
+    const idx = list.findIndex((p) => p.id === selectedPlace.id);
+    if (idx === -1 || list.length < 2) return null;
+    const prev = list[(idx - 1 + list.length) % list.length];
+    const next = list[(idx + 1) % list.length];
+    return {
+      prev,
+      next,
+      scopeLabel: selectedRegion.places.length > 1 ? selectedRegion.shortName : 'Highlights',
+    };
+  }, [featuredHighlights, selectedPlace, selectedRegion]);
 
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between">
@@ -249,7 +316,7 @@ export function AtlasHud({
             onClick={onToggleLandmarks}
             aria-pressed={showLandmarks}
             title={showLandmarks ? 'Hide cultural & historical landmarks' : 'Show cultural & historical landmarks'}
-            className={`min-h-[44px] min-w-[40px] sm:min-w-[44px] px-2 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`min-h-[44px] min-w-[36px] sm:min-w-[44px] px-1.5 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
               showLandmarks
                 ? 'bg-[#222a24] border-[#e2b15a]/70 text-[#e2b15a]'
                 : 'bg-[#161c18]/90 border-[#2c352e] text-[#a39886] hover:text-[#f3ecdf]'
@@ -261,10 +328,27 @@ export function AtlasHud({
 
           <button
             type="button"
+            onClick={onToggleMapMode}
+            aria-pressed={mapMode === 'elevation'}
+            title={mapMode === 'elevation' ? 'Switch to regional palette' : 'Color map by elevation terrain'}
+            className={`min-h-[44px] min-w-[36px] sm:min-w-[44px] px-1.5 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              mapMode === 'elevation'
+                ? 'bg-[#222a24] border-[#e2b15a]/70 text-[#e2b15a]'
+                : 'bg-[#161c18]/90 border-[#2c352e] text-[#a39886] hover:text-[#f3ecdf]'
+            }`}
+          >
+            <Layers className="w-4 h-4 shrink-0" />
+            <span className="hidden lg:inline">
+              {mapMode === 'elevation' ? 'Elevation' : 'Regions'}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={onToggleRelief}
             aria-pressed={reliefBoost}
             title={reliefBoost ? 'Standard relief height' : 'Boost 3D elevation relief'}
-            className={`min-h-[44px] min-w-[40px] sm:min-w-[44px] px-2 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`min-h-[44px] min-w-[36px] sm:min-w-[44px] px-1.5 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
               reliefBoost
                 ? 'bg-[#222a24] border-[#e2b15a]/70 text-[#e2b15a]'
                 : 'bg-[#161c18]/90 border-[#2c352e] text-[#a39886] hover:text-[#f3ecdf]'
@@ -279,7 +363,7 @@ export function AtlasHud({
             onClick={onToggleRift}
             aria-pressed={showRift}
             title={showRift ? 'Hide Great Rift Valley path' : 'Show Great Rift Valley path'}
-            className={`min-h-[44px] min-w-[40px] sm:min-w-[44px] px-2 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`min-h-[44px] min-w-[36px] sm:min-w-[44px] px-1.5 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
               showRift
                 ? 'bg-[#222a24] border-[#e2b15a]/70 text-[#e2b15a]'
                 : 'bg-[#161c18]/90 border-[#2c352e] text-[#a39886] hover:text-[#f3ecdf]'
@@ -294,7 +378,7 @@ export function AtlasHud({
             onClick={onToggleTour}
             aria-pressed={tourActive}
             title={tourActive ? 'Stop Guided Tour' : 'Start Guided Tour across Ethiopia highlights'}
-            className={`min-h-[44px] min-w-[40px] sm:min-w-[44px] px-2 lg:px-3 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`min-h-[44px] min-w-[36px] sm:min-w-[44px] px-1.5 lg:px-3 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
               tourActive
                 ? 'bg-[#e2b15a] border-[#e2b15a] text-[#0c100e]'
                 : 'bg-[#1f6a45] border-[#2c8a5b] text-[#f3ecdf] hover:bg-[#257d52]'
@@ -313,7 +397,7 @@ export function AtlasHud({
             onClick={onResetView}
             title="Align North & Reset Camera"
             aria-label="Align North and Reset Camera"
-            className="min-h-[44px] min-w-[40px] sm:min-w-[44px] rounded-lg bg-[#161c18]/90 border border-[#2c352e] text-[#e2b15a] hover:border-[#e2b15a]/70 flex items-center justify-center shrink-0 transition-colors"
+            className="min-h-[44px] min-w-[36px] sm:min-w-[44px] rounded-lg bg-[#161c18]/90 border border-[#2c352e] text-[#e2b15a] hover:border-[#e2b15a]/70 flex items-center justify-center shrink-0 transition-colors"
           >
             <Compass
               className="w-4 h-4 transition-transform duration-150"
@@ -326,13 +410,31 @@ export function AtlasHud({
             onClick={() => setSearchOpen(true)}
             title="Search regions, zones, and landmarks (/)"
             aria-label="Search Ethiopia atlas"
-            className="min-h-[44px] min-w-[40px] sm:min-w-[44px] px-2 lg:px-2.5 rounded-lg bg-[#161c18]/90 border border-[#2c352e] text-[#f3ecdf] hover:border-[#e2b15a]/70 flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
+            className="min-h-[44px] min-w-[36px] sm:min-w-[44px] px-1.5 lg:px-2.5 rounded-lg bg-[#161c18]/90 border border-[#2c352e] text-[#f3ecdf] hover:border-[#e2b15a]/70 flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
           >
             <Search className="w-4 h-4 shrink-0" />
             <span className="hidden lg:inline">Search</span>
           </button>
         </div>
       </header>
+
+      {/* Elevation Hypsometric Legend Strip */}
+      {mapMode === 'elevation' && (
+        <div
+          aria-label="Elevation hypsometric scale"
+          className="pointer-events-auto mx-3 md:fixed md:top-[4.5rem] md:right-5 md:mx-0 rounded-lg bg-[#161c18]/92 border border-[#2c352e] px-3 py-1.5 shadow-lg flex items-center gap-2.5 text-[11px] text-[#a39886] tabular-nums self-center md:self-auto"
+        >
+          <span className="text-[#f3ecdf]/90 font-medium whitespace-nowrap">−125m</span>
+          <div
+            className="h-2 w-28 sm:w-36 rounded-sm border border-[#2c352e]"
+            style={{
+              background:
+                'linear-gradient(90deg, #9b3f2f 0%, #b85f36 16%, #cc8e49 34%, #678c4f 54%, #246b50 72%, #5f8b80 86%, #d8cfba 100%)',
+            }}
+          />
+          <span className="text-[#f3ecdf]/90 font-medium whitespace-nowrap">4,550m</span>
+        </div>
+      )}
 
       {/* Guided Tour Playback Control Strip (compact floating pill-free bar) */}
       {tourActive && selectedPlace && (
@@ -447,15 +549,38 @@ export function AtlasHud({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onToggleSheet()}
-            aria-expanded={sheetOpen}
-            aria-label={sheetOpen ? 'Collapse details panel' : 'Expand details panel'}
-            className="min-h-[44px] min-w-[44px] rounded-lg border border-[#2c352e] bg-[#222a24]/70 text-[#f3ecdf] hover:border-[#e2b15a]/70 flex items-center justify-center shrink-0"
-          >
-            {sheetOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {selectedRegion && (
+              <button
+                type="button"
+                onClick={handleCopyShareLink}
+                title={copiedShare ? 'Link copied' : 'Copy shareable link to this view'}
+                aria-label={copiedShare ? 'Link copied' : 'Copy shareable link'}
+                className={`min-h-[44px] min-w-[44px] px-2 rounded-lg border flex items-center justify-center gap-1 text-xs font-medium shrink-0 transition-colors ${
+                  copiedShare
+                    ? 'bg-[#1f6a45] border-[#2c8a5b] text-[#f3ecdf]'
+                    : 'bg-[#222a24]/70 border-[#2c352e] text-[#a39886] hover:text-[#e2b15a] hover:border-[#e2b15a]/70'
+                }`}
+              >
+                {copiedShare ? (
+                  <Check className="w-4 h-4 shrink-0" />
+                ) : (
+                  <Share2 className="w-4 h-4 shrink-0" />
+                )}
+                {copiedShare && <span className="hidden sm:inline">Copied</span>}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => onToggleSheet()}
+              aria-expanded={sheetOpen}
+              aria-label={sheetOpen ? 'Collapse details panel' : 'Expand details panel'}
+              className="min-h-[44px] min-w-[44px] rounded-lg border border-[#2c352e] bg-[#222a24]/70 text-[#f3ecdf] hover:border-[#e2b15a]/70 flex items-center justify-center shrink-0"
+            >
+              {sheetOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
+            </button>
+          </div>
         </div>
 
         {/* Expanded Body */}
@@ -535,6 +660,28 @@ export function AtlasHud({
                   </div>
                 </div>
 
+                <div>
+                  <div className="text-[11px] uppercase tracking-wider text-[#a39886] mb-2">
+                    UNESCO & Highlights
+                  </div>
+                  <div className="flex flex-nowrap md:flex-wrap gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                    {featuredHighlights.map((place) => (
+                      <button
+                        key={place.id}
+                        type="button"
+                        onClick={() => onSelectPlace(place.regionId, place.id)}
+                        className="min-h-[40px] px-2.5 rounded-lg bg-[#222a24] border border-[#2c352e] hover:border-[#e2b15a]/80 text-xs font-medium text-[#f3ecdf] flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+                      >
+                        <LandmarkIcon
+                          symbol={place.symbol}
+                          className="w-3.5 h-3.5 text-[#e2b15a] shrink-0"
+                        />
+                        <span>{place.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <div className="pt-2 border-t border-[#2c352e]/70 space-y-1.5 text-[11px] text-[#a39886]">
                   <p>
                     Drag to orbit. Pinch or scroll to zoom. Information compiled from open internet research and OCHA COD-AB 2025 boundaries—updates welcome via email.
@@ -589,6 +736,33 @@ export function AtlasHud({
                     <div className="text-sm font-medium text-[#f3ecdf] tabular-nums truncate">
                       {selectedRegion.peakName} · {selectedRegion.elevationPeakM.toLocaleString()}m
                     </div>
+                  </div>
+                </div>
+
+                {/* Regional Elevation Span Bar vs Ras Dashen (4,550m) */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] text-[#a39886] tabular-nums">
+                    <span className="uppercase tracking-wider">Elevation Profile</span>
+                    <span>
+                      Avg {selectedRegion.elevationAvgM.toLocaleString()}m · Peak{' '}
+                      {selectedRegion.elevationPeakM.toLocaleString()}m
+                    </span>
+                  </div>
+                  <div className="relative h-2 w-full rounded-full bg-[#222a24] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${Math.min(100, Math.max(8, (selectedRegion.elevationPeakM / 4550) * 100))}%`,
+                        background: 'linear-gradient(90deg, #246b50 0%, #e2b15a 100%)',
+                      }}
+                    />
+                    <div
+                      title={`Mean altitude ${selectedRegion.elevationAvgM.toLocaleString()}m`}
+                      className="absolute top-0 bottom-0 w-0.5 bg-[#f3ecdf]"
+                      style={{
+                        left: `${Math.min(98, Math.max(2, (selectedRegion.elevationAvgM / 4550) * 100))}%`,
+                      }}
+                    />
                   </div>
                 </div>
 
@@ -791,6 +965,31 @@ export function AtlasHud({
                       </div>
                     ))}
                   </dl>
+                )}
+
+                {adjacentPlaceNav && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSelectPlace(adjacentPlaceNav.prev.regionId, adjacentPlaceNav.prev.id)
+                      }
+                      className="flex-1 min-h-[44px] px-2.5 rounded-lg bg-[#222a24] border border-[#2c352e] hover:border-[#e2b15a]/70 text-xs font-medium text-[#f3ecdf] flex items-center justify-start gap-1.5 min-w-0"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5 text-[#e2b15a] shrink-0" />
+                      <span className="truncate">{adjacentPlaceNav.prev.name}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onSelectPlace(adjacentPlaceNav.next.regionId, adjacentPlaceNav.next.id)
+                      }
+                      className="flex-1 min-h-[44px] px-2.5 rounded-lg bg-[#222a24] border border-[#2c352e] hover:border-[#e2b15a]/70 text-xs font-medium text-[#f3ecdf] flex items-center justify-end gap-1.5 min-w-0"
+                    >
+                      <span className="truncate">{adjacentPlaceNav.next.name}</span>
+                      <ChevronRight className="w-3.5 h-3.5 text-[#e2b15a] shrink-0" />
+                    </button>
+                  </div>
                 )}
 
                 <div className="flex items-center gap-2 pt-1">

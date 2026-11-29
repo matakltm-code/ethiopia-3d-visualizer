@@ -193,6 +193,25 @@ export function mixHex(hex: string, towardHex: string, t: number): string {
   return `#${[ch(16), ch(8), ch(0)].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
+export function elevationToColorHex(elevationM: number): string {
+  if (elevationM < 0) {
+    return '#9b3f2f';
+  }
+  if (elevationM < 650) {
+    return mixHex('#b85f36', '#cc8e49', Math.min(1, elevationM / 650));
+  }
+  if (elevationM < 1500) {
+    return mixHex('#cc8e49', '#678c4f', (elevationM - 650) / 850);
+  }
+  if (elevationM < 2350) {
+    return mixHex('#678c4f', '#246b50', (elevationM - 1500) / 850);
+  }
+  if (elevationM < 3200) {
+    return mixHex('#246b50', '#5f8b80', (elevationM - 2350) / 850);
+  }
+  return mixHex('#5f8b80', '#d8cfba', Math.min(1, (elevationM - 3200) / 1350));
+}
+
 export function createCartographicGrainTexture(): THREE.CanvasTexture {
   const size = 256;
   const canvas = document.createElement('canvas');

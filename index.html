@@ -49,6 +49,30 @@
       href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Outfit:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+    <style>
+      @keyframes et-load-slide {
+        0% { transform: translateX(-100%); }
+        50% { transform: translateX(65%); }
+        100% { transform: translateX(210%); }
+      }
+      @keyframes et-pulse-ring {
+        0%, 100% { opacity: 0.35; transform: scale(0.96); }
+        50% { opacity: 0.85; transform: scale(1.04); }
+      }
+      #et-boot-splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 50% 42%, #141c17 0%, #0c100e 68%);
+        color: #f3ecdf;
+        font-family: "Outfit", ui-sans-serif, system-ui, -apple-system, sans-serif;
+        padding: 1.5rem;
+        text-align: center;
+      }
+    </style>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -61,8 +85,8 @@
             "operatingSystem": "All",
             "browserRequirements": "Requires JavaScript and WebGL (includes static fallback)",
             "inLanguage": "en",
-            "description": "Interactive 3D topographic and cultural atlas of Ethiopia featuring all 12 regions, 2 chartered cities, 112 official OCHA COD-AB 2025 zones, Great Rift Valley relief, 27 landmarks, and a guided fly-over tour.",
-            "keywords": "Ethiopia, 3D Map, OCHA COD-AB 2025, Regions, Zones, Axum, Lalibela, Gondar, Erta Ale, Great Rift Valley",
+            "description": "Interactive 3D topographic and cultural atlas of Ethiopia featuring all 12 regions, 2 chartered cities, 112 official OCHA COD-AB 2025 zones, Great Rift Valley relief, landmarks, and a guided fly-over tour.",
+            "keywords": "Ethiopia, 3D Map, OCHA COD-AB 2025, Regions, Zones, Aksum, Lalibela, Gondar, Erta Ale, Great Rift Valley",
             "codeRepository": "https://github.com/matakltm-code/ethiopia-3d-visualizer",
             "author": {
               "@type": "Person",
@@ -85,7 +109,7 @@
           {
             "@type": "Dataset",
             "name": "Ethiopia 3D Regional & Landmark Atlas Data",
-            "description": "Simplified OCHA COD-AB 2025 regional and zonal boundary polygons paired with cultural notes, elevation highlights, and 27 landmark coordinates compiled from open internet research.",
+            "description": "Simplified OCHA COD-AB 2025 regional and zonal boundary polygons paired with cultural notes, elevation highlights, and UNESCO cultural heritage coordinates compiled from open internet research.",
             "creator": {
               "@type": "Person",
               "name": "Micheal Ataklt"
@@ -100,7 +124,25 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="et-boot-splash" role="status" aria-live="polite" aria-label="Loading Ethiopia 3D Visualizer">
+        <div style="width: 68px; height: 68px; border-radius: 9999px; border: 1px solid rgba(226, 177, 90, 0.35); display: flex; align-items: center; justify-content: center; margin-bottom: 1.25rem; animation: et-pulse-ring 2s ease-in-out infinite;">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 2.5L19.5 7.5L21 15L14.5 21L7.5 19.5L3 12.5L6 5.5L12 2.5Z" stroke="#e2b15a" stroke-width="1.5" stroke-linejoin="round" fill="rgba(31,106,69,0.28)" />
+            <circle cx="11.5" cy="11.5" r="2.2" fill="#e2b15a" />
+          </svg>
+        </div>
+        <div style="font-family: 'Fraunces', Georgia, serif; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; color: #f3ecdf;">
+          Ethiopia 3D Visualizer
+        </div>
+        <div style="margin-top: 0.375rem; font-size: 0.8125rem; color: #a39886;">
+          Setting the highlands and 3D terrain…
+        </div>
+        <div style="margin-top: 1.25rem; width: 170px; height: 2px; background: #222a24; border-radius: 9999px; overflow: hidden;">
+          <div style="width: 48%; height: 100%; background: linear-gradient(90deg, transparent, #e2b15a, transparent); animation: et-load-slide 1.25s ease-in-out infinite;"></div>
+        </div>
+      </div>
+    </div>
     <noscript>
       <main style="padding: 2rem; font-family: system-ui, sans-serif; color: #f3ecdf; background: #0c100e;">
         <h1>Ethiopia 3D Visualizer</h1>
@@ -108,7 +150,7 @@
           Interactive 3D topographic and regional atlas of Ethiopia by Micheal Ataklt. Explore all 12 regions
           (Tigray, Afar, Amhara, Oromia, Somali, Benishangul-Gumuz, Gambella, Harari, Sidama, South West Ethiopia Peoples,
           South Ethiopia, Central Ethiopia), 2 chartered cities (Addis Ababa, Dire Dawa), 112 administrative zones,
-          the Great Rift Valley corridor, and cultural landmarks including Axum, Lalibela, Gondar, Erta Ale,
+          the Great Rift Valley corridor, and cultural landmarks including Aksum, Lalibela, Gondar, Erta Ale,
           Ras Dashen, Harar Jugol, Konso, Kaffa, and Lake Tana.
         </p>
         <p>Enable JavaScript to launch the interactive 3D map and guided tour.</p>
