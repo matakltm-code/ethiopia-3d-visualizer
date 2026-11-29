@@ -1,0 +1,908 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronUp,
+  Compass,
+  Landmark,
+  Mountain,
+  Pause,
+  Play,
+  Route,
+  Search,
+  SkipBack,
+  SkipForward,
+  Square,
+  X,
+} from 'lucide-react';
+import {
+  AtlasDepth,
+  AtlasPlace,
+  AtlasRegion,
+  AtlasZone,
+  ETHIOPIA_OVERVIEW,
+  ETHIOPIA_REGIONS,
+  formatArea,
+  getPlaceById,
+  searchAtlas,
+} from '../data/ethiopiaAtlas';
+import { LandmarkIcon } from './LandmarkIcon';
+
+export interface AtlasHudProps {
+  depth: AtlasDepth;
+  selectedRegion: AtlasRegion | null;
+  selectedZone: AtlasZone | null;
+  selectedPlace: AtlasPlace | null;
+  reliefBoost: boolean;
+  showRift: boolean;
+  showLandmarks: boolean;
+  tourActive: boolean;
+  tourPaused: boolean;
+  tourIndex: number;
+  tourTotal: number;
+  bearingDeg: number;
+  sheetOpen: boolean;
+  onToggleSheet: (open?: boolean) => void;
+  onToggleRelief: () => void;
+  onToggleRift: () => void;
+  onToggleLandmarks: () => void;
+  onToggleTour: () => void;
+  onTourTogglePause: () => void;
+  onTourStep: (delta: -1 | 1) => void;
+  onResetView: () => void;
+  onBack: () => void;
+  onSelectCountry: () => void;
+  onSelectRegion: (regionId: string) => void;
+  onSelectZone: (regionId: string, zoneId: string) => void;
+  onSelectPlace: (regionId: string, placeId: string) => void;
+  onSetDepth: (depth: AtlasDepth) => void;
+}
+
+export function AtlasHud({
+  depth,
+  selectedRegion,
+  selectedZone,
+  selectedPlace,
+  reliefBoost,
+  showRift,
+  showLandmarks,
+  tourActive,
+  tourPaused,
+  tourIndex,
+  tourTotal,
+  bearingDeg,
+  sheetOpen,
+  onToggleSheet,
+  onToggleRelief,
+  onToggleRift,
+  onToggleLandmarks,
+  onToggleTour,
+  onTourTogglePause,
+  onTourStep,
+  onResetView,
+  onBack,
+  onSelectCountry,
+  onSelectRegion,
+  onSelectZone,
+  onSelectPlace,
+  onSetDepth,
+}: AtlasHudProps) {
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const filteredResults = useMemo(() => searchAtlas(query), [query]);
+
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setQuery('');
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = document.activeElement?.tagName;
+      if (e.key === '/' && !searchOpen && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+        e.preventDefault();
+        setSearchOpen(true);
+      } else if (e.key === 'Escape') {
+        if (searchOpen) {
+          setSearchOpen(false);
+          setQuery('');
+        } else if (tourActive) {
+          onToggleTour();
+        } else if (depth !== 'country') {
+          onBack();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [depth, onBack, onToggleTour, searchOpen, tourActive]);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    const id = window.setTimeout(() => searchInputRef.current?.focus(), 40);
+    return () => window.clearTimeout(id);
+  }, [searchOpen]);
+
+  const depthSteps: { key: AtlasDepth; label: string; enabled: boolean }[] = [
+    { key: 'country', label: 'Country', enabled: true },
+    { key: 'region', label: 'Region', enabled: Boolean(selectedRegion) },
+    {
+      key: 'territory',
+      label: 'Territory',
+      enabled: Boolean(selectedRegion && (selectedZone || selectedRegion.zones.length > 0)),
+    },
+    {
+      key: 'place',
+      label: 'Place',
+      enabled: Boolean(selectedRegion && (selectedPlace || selectedRegion.places.length > 0)),
+    },
+  ];
+
+  const activeTitle =
+    depth === 'place' && selectedPlace
+      ? selectedPlace.name
+      : depth === 'territory' && selectedZone
+        ? selectedZone.displayName
+        : selectedRegion
+          ? selectedRegion.name
+          : ETHIOPIA_OVERVIEW.title;
+
+  const activeMetaLine =
+    depth === 'place' && selectedPlace && selectedRegion
+      ? `${selectedPlace.kind} · ${selectedRegion.shortName} · ${selectedPlace.elevationM.toLocaleString()}m`
+      : depth === 'territory' && selectedZone && selectedRegion
+        ? `${selectedRegion.shortName} · ${formatArea(selectedZone.areaKm2)} · ${selectedZone.elevationM.toLocaleString()}m`
+        : selectedRegion
+          ? `${selectedRegion.kind === 'disputed' ? 'Contested Boundary' : selectedRegion.capital} · ${formatArea(selectedRegion.areaKm2)}`
+          : `${ETHIOPIA_OVERVIEW.subtitle} · ${ETHIOPIA_OVERVIEW.elevationRange}`;
+
+  const placesInZone = useMemo(() => {
+    if (!selectedRegion) return [];
+    if (!selectedZone) return selectedRegion.places;
+    const matching = selectedRegion.places.filter((p) => p.zoneId === selectedZone.id);
+    return matching.length > 0 ? matching : selectedRegion.places;
+  }, [selectedRegion, selectedZone]);
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between">
+      {/* Top Header & Controls */}
+      <header className="pointer-events-auto safe-top px-2.5 sm:px-5 pt-2.5 pb-2 flex items-center justify-between gap-1.5 bg-gradient-to-b from-[#0c100e]/95 via-[#0c100e]/75 to-transparent">
+        <div className="flex items-center gap-2 md:gap-4 min-w-0">
+          <button
+            type="button"
+            onClick={onSelectCountry}
+            className="flex items-baseline gap-1.5 min-h-[44px] px-1 text-left shrink-0 group"
+            title="Reset to Ethiopia overview"
+          >
+            <span className="display text-base sm:text-xl font-semibold text-[#f3ecdf] group-hover:text-[#e2b15a] transition-colors whitespace-nowrap">
+              Ethiopia 3D
+            </span>
+            <span className="hidden md:inline text-xs text-[#a39886] whitespace-nowrap">
+              Visualizer
+            </span>
+          </button>
+
+          {/* Interactive Breadcrumb Trail on Desktop */}
+          <nav
+            aria-label="Atlas breadcrumb"
+            className="hidden md:flex items-center gap-1 text-xs overflow-x-auto no-scrollbar"
+          >
+            <button
+              type="button"
+              onClick={onSelectCountry}
+              className={`min-h-[36px] px-2 whitespace-nowrap shrink-0 transition-colors ${
+                depth === 'country'
+                  ? 'text-[#e2b15a] font-medium'
+                  : 'text-[#a39886] hover:text-[#f3ecdf]'
+              }`}
+            >
+              Ethiopia
+            </button>
+            {selectedRegion && (
+              <>
+                <span className="text-[#a39886]/50">/</span>
+                <button
+                  type="button"
+                  onClick={() => onSelectRegion(selectedRegion.id)}
+                  className={`min-h-[36px] px-2 whitespace-nowrap shrink-0 transition-colors ${
+                    depth === 'region'
+                      ? 'text-[#e2b15a] font-medium'
+                      : 'text-[#a39886] hover:text-[#f3ecdf]'
+                  }`}
+                >
+                  {selectedRegion.shortName}
+                </button>
+              </>
+            )}
+            {selectedZone && (depth === 'territory' || depth === 'place') && (
+              <>
+                <span className="text-[#a39886]/50">/</span>
+                <button
+                  type="button"
+                  onClick={() => onSelectZone(selectedZone.regionId, selectedZone.id)}
+                  className={`min-h-[36px] px-2 whitespace-nowrap shrink-0 transition-colors ${
+                    depth === 'territory'
+                      ? 'text-[#e2b15a] font-medium'
+                      : 'text-[#a39886] hover:text-[#f3ecdf]'
+                  }`}
+                >
+                  {selectedZone.displayName}
+                </button>
+              </>
+            )}
+            {selectedPlace && depth === 'place' && (
+              <>
+                <span className="text-[#a39886]/50">/</span>
+                <span className="px-2 text-[#e2b15a] font-medium whitespace-nowrap shrink-0">
+                  {selectedPlace.name}
+                </span>
+              </>
+            )}
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={onToggleLandmarks}
+            aria-pressed={showLandmarks}
+            title={showLandmarks ? 'Hide cultural & historical landmarks' : 'Show cultural & historical landmarks'}
+            className={`min-h-[44px] min-w-[40px] sm:min-w-[44px] px-2 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              showLandmarks
+                ? 'bg-[#222a24] border-[#e2b15a]/70 text-[#e2b15a]'
+                : 'bg-[#161c18]/90 border-[#2c352e] text-[#a39886] hover:text-[#f3ecdf]'
+            }`}
+          >
+            <Landmark className="w-4 h-4 shrink-0" />
+            <span className="hidden lg:inline">Landmarks</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleRelief}
+            aria-pressed={reliefBoost}
+            title={reliefBoost ? 'Standard relief height' : 'Boost 3D elevation relief'}
+            className={`min-h-[44px] min-w-[40px] sm:min-w-[44px] px-2 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              reliefBoost
+                ? 'bg-[#222a24] border-[#e2b15a]/70 text-[#e2b15a]'
+                : 'bg-[#161c18]/90 border-[#2c352e] text-[#a39886] hover:text-[#f3ecdf]'
+            }`}
+          >
+            <Mountain className="w-4 h-4 shrink-0" />
+            <span className="hidden lg:inline">Relief</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleRift}
+            aria-pressed={showRift}
+            title={showRift ? 'Hide Great Rift Valley path' : 'Show Great Rift Valley path'}
+            className={`min-h-[44px] min-w-[40px] sm:min-w-[44px] px-2 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              showRift
+                ? 'bg-[#222a24] border-[#e2b15a]/70 text-[#e2b15a]'
+                : 'bg-[#161c18]/90 border-[#2c352e] text-[#a39886] hover:text-[#f3ecdf]'
+            }`}
+          >
+            <Route className="w-4 h-4 shrink-0" />
+            <span className="hidden lg:inline">Rift</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleTour}
+            aria-pressed={tourActive}
+            title={tourActive ? 'Stop Guided Tour' : 'Start Guided Tour across Ethiopia highlights'}
+            className={`min-h-[44px] min-w-[40px] sm:min-w-[44px] px-2 lg:px-3 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              tourActive
+                ? 'bg-[#e2b15a] border-[#e2b15a] text-[#0c100e]'
+                : 'bg-[#1f6a45] border-[#2c8a5b] text-[#f3ecdf] hover:bg-[#257d52]'
+            }`}
+          >
+            {tourActive ? (
+              <Square className="w-3.5 h-3.5 fill-current shrink-0" />
+            ) : (
+              <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+            )}
+            <span className="hidden sm:inline">{tourActive ? 'Stop' : 'Guided Tour'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onResetView}
+            title="Align North & Reset Camera"
+            aria-label="Align North and Reset Camera"
+            className="min-h-[44px] min-w-[40px] sm:min-w-[44px] rounded-lg bg-[#161c18]/90 border border-[#2c352e] text-[#e2b15a] hover:border-[#e2b15a]/70 flex items-center justify-center shrink-0 transition-colors"
+          >
+            <Compass
+              className="w-4 h-4 transition-transform duration-150"
+              style={{ transform: `rotate(${-bearingDeg}deg)` }}
+            />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            title="Search regions, zones, and landmarks (/)"
+            aria-label="Search Ethiopia atlas"
+            className="min-h-[44px] min-w-[40px] sm:min-w-[44px] px-2 lg:px-2.5 rounded-lg bg-[#161c18]/90 border border-[#2c352e] text-[#f3ecdf] hover:border-[#e2b15a]/70 flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
+          >
+            <Search className="w-4 h-4 shrink-0" />
+            <span className="hidden lg:inline">Search</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Guided Tour Playback Control Strip (compact floating pill-free bar) */}
+      {tourActive && selectedPlace && (
+        <div className="pointer-events-auto mx-3 mb-2 md:fixed md:top-[4.5rem] md:right-5 md:mx-0 md:mb-0 md:w-[21rem] rounded-xl bg-[#161c18]/95 border border-[#e2b15a]/50 shadow-2xl overflow-hidden self-stretch md:self-auto">
+          <div className="flex items-center justify-between gap-2 px-3 py-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[#e2b15a] shrink-0">
+                <LandmarkIcon symbol={selectedPlace.symbol} className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-[10px] uppercase tracking-wider text-[#e2b15a] tabular-nums">
+                  Guided Tour · Stop {tourIndex + 1} / {tourTotal}
+                </div>
+                <div className="text-xs font-semibold text-[#f3ecdf] truncate">
+                  {selectedPlace.name}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => onTourStep(-1)}
+                aria-label="Previous tour stop"
+                className="min-h-[38px] min-w-[38px] rounded-lg bg-[#222a24] text-[#f3ecdf] hover:text-[#e2b15a] flex items-center justify-center"
+              >
+                <SkipBack className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={onTourTogglePause}
+                aria-label={tourPaused ? 'Resume tour' : 'Pause tour'}
+                className="min-h-[38px] min-w-[38px] rounded-lg bg-[#222a24] text-[#e2b15a] flex items-center justify-center"
+              >
+                {tourPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+              </button>
+              <button
+                type="button"
+                onClick={() => onTourStep(1)}
+                aria-label="Next tour stop"
+                className="min-h-[38px] min-w-[38px] rounded-lg bg-[#222a24] text-[#f3ecdf] hover:text-[#e2b15a] flex items-center justify-center"
+              >
+                <SkipForward className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={onToggleTour}
+                aria-label="Exit tour"
+                className="min-h-[38px] min-w-[38px] rounded-lg text-[#a39886] hover:text-[#f3ecdf] flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+          <div className="h-0.5 w-full bg-[#222a24]">
+            <div
+              className="h-full bg-[#e2b15a] transition-all duration-300"
+              style={{ width: `${((tourIndex + 1) / Math.max(1, tourTotal)) * 100}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Compact Bottom Dock & Desktop Left Inspector */}
+      <aside
+        aria-label="Region details"
+        className={`pointer-events-auto w-full md:w-[24rem] md:fixed md:top-[4.5rem] md:left-4 md:bottom-auto md:rounded-2xl bg-[#161c18]/95 border-t md:border border-[#2c352e] shadow-2xl transition-all duration-200 flex flex-col ${
+          sheetOpen
+            ? 'rounded-t-2xl max-h-[56dvh] md:max-h-[calc(100dvh-5.75rem)]'
+            : 'rounded-t-xl max-h-[4.25rem] md:max-h-[4rem]'
+        }`}
+      >
+        {/* Compact Always-Visible Header */}
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2 shrink-0 safe-bottom md:pb-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            {selectedRegion && (
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label="Go back up one level"
+                className="min-h-[44px] min-w-[40px] -ml-1.5 flex items-center justify-center rounded-lg text-[#a39886] hover:text-[#e2b15a] shrink-0"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => onToggleSheet()}
+              className="min-h-[44px] flex-1 min-w-0 text-left flex flex-col justify-center"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                {depth === 'place' && selectedPlace ? (
+                  <span className="text-[#e2b15a] shrink-0">
+                    <LandmarkIcon symbol={selectedPlace.symbol} className="w-4 h-4" />
+                  </span>
+                ) : (
+                  selectedRegion && (
+                    <span
+                      className="w-2.5 h-2.5 rounded-sm shrink-0"
+                      style={{ backgroundColor: selectedRegion.color }}
+                    />
+                  )
+                )}
+                <span className="display text-base md:text-lg font-semibold text-[#f3ecdf] truncate">
+                  {activeTitle}
+                </span>
+              </div>
+              <span className="text-[11px] text-[#a39886] truncate tabular-nums">
+                {activeMetaLine}
+              </span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onToggleSheet()}
+            aria-expanded={sheetOpen}
+            aria-label={sheetOpen ? 'Collapse details panel' : 'Expand details panel'}
+            className="min-h-[44px] min-w-[44px] rounded-lg border border-[#2c352e] bg-[#222a24]/70 text-[#f3ecdf] hover:border-[#e2b15a]/70 flex items-center justify-center shrink-0"
+          >
+            {sheetOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
+          </button>
+        </div>
+
+        {/* Expanded Body */}
+        {sheetOpen && (
+          <div className="overflow-y-auto px-4 pb-4 safe-bottom space-y-4 border-t border-[#2c352e]/80 pt-3">
+            {/* 4-Depth Tabs */}
+            <div className="flex items-center gap-1 border-b border-[#2c352e] pb-2 overflow-x-auto no-scrollbar">
+              {depthSteps.map((step) => {
+                const isActive = depth === step.key;
+                return (
+                  <button
+                    key={step.key}
+                    type="button"
+                    disabled={!step.enabled}
+                    onClick={() => onSetDepth(step.key)}
+                    className={`min-h-[36px] px-2.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                      isActive
+                        ? 'bg-[#222a24] text-[#e2b15a] border border-[#e2b15a]/40'
+                        : step.enabled
+                          ? 'text-[#a39886] hover:text-[#f3ecdf]'
+                          : 'text-[#a39886]/35 cursor-not-allowed'
+                    }`}
+                  >
+                    {step.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Country Overview */}
+            {!selectedRegion && (
+              <>
+                <p className="text-sm text-[#f3ecdf]/85 leading-relaxed">
+                  {ETHIOPIA_OVERVIEW.summary}
+                </p>
+
+                <div className="grid grid-cols-3 gap-3 py-2.5 border-y border-[#2c352e] text-left">
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-[#a39886]">Area</div>
+                    <div className="text-sm font-semibold text-[#f3ecdf] tabular-nums">
+                      {ETHIOPIA_OVERVIEW.areaKm2.toLocaleString()} km²
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-[#a39886]">Population</div>
+                    <div className="text-sm font-semibold text-[#f3ecdf] tabular-nums">
+                      {ETHIOPIA_OVERVIEW.populationLabel}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-[#a39886]">Divisions</div>
+                    <div className="text-sm font-semibold text-[#f3ecdf] tabular-nums">
+                      12 + 2
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-[11px] uppercase tracking-wider text-[#a39886] mb-2">
+                    Regions & Chartered Cities
+                  </div>
+                  <div className="flex flex-nowrap md:flex-wrap gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                    {ETHIOPIA_REGIONS.map((region) => (
+                      <button
+                        key={region.id}
+                        type="button"
+                        onClick={() => onSelectRegion(region.id)}
+                        className="min-h-[40px] px-2.5 rounded-lg bg-[#222a24] border border-[#2c352e] hover:border-[#e2b15a]/80 text-xs font-medium text-[#f3ecdf] flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
+                      >
+                        <span
+                          className="w-2 h-2 rounded-sm shrink-0"
+                          style={{ backgroundColor: region.color }}
+                        />
+                        <span>{region.shortName}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-[#2c352e]/70 space-y-1.5 text-[11px] text-[#a39886]">
+                  <p>
+                    Drag to orbit. Pinch or scroll to zoom. Information compiled from open internet research and OCHA COD-AB 2025 boundaries—updates welcome via email.
+                  </p>
+                  <p className="text-[#f3ecdf]/80">
+                    Built by <span className="text-[#e2b15a] font-medium">Micheal Ataklt</span> ·{' '}
+                    <a href="mailto:matakltm.code@gmail.com" className="underline hover:text-[#e2b15a]">
+                      matakltm.code@gmail.com
+                    </a>{' '}
+                    · <span className="tabular-nums">0913833334</span> ·{' '}
+                    <a
+                      href="https://github.com/matakltm-code/ethiopia-3d-visualizer"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="underline hover:text-[#e2b15a]"
+                    >
+                      GitHub
+                    </a>
+                  </p>
+                </div>
+              </>
+            )}
+
+            {/* Region Detail */}
+            {selectedRegion && depth === 'region' && (
+              <>
+                <p className="text-sm text-[#f3ecdf]/85 leading-relaxed">
+                  {selectedRegion.lede}
+                </p>
+
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 py-2.5 border-y border-[#2c352e]">
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-[#a39886]">
+                      {selectedRegion.kind === 'disputed' ? 'Status' : 'Capital'}
+                    </div>
+                    <div className="text-sm font-medium text-[#f3ecdf]">{selectedRegion.capital}</div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-[#a39886]">Area</div>
+                    <div className="text-sm font-medium text-[#f3ecdf] tabular-nums">
+                      {formatArea(selectedRegion.areaKm2)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-[#a39886]">Population</div>
+                    <div className="text-sm font-medium text-[#f3ecdf] tabular-nums">
+                      {selectedRegion.populationLabel}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-[#a39886]">High Point</div>
+                    <div className="text-sm font-medium text-[#f3ecdf] tabular-nums truncate">
+                      {selectedRegion.peakName} · {selectedRegion.elevationPeakM.toLocaleString()}m
+                    </div>
+                  </div>
+                </div>
+
+                {selectedRegion.kind !== 'disputed' && (
+                  <dl className="space-y-2.5">
+                    <div>
+                      <dt className="text-[11px] uppercase tracking-wider text-[#e2b15a]">People</dt>
+                      <dd className="text-xs text-[#f3ecdf]/90 mt-0.5">{selectedRegion.peoples}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] uppercase tracking-wider text-[#e2b15a]">Languages</dt>
+                      <dd className="text-xs text-[#f3ecdf]/90 mt-0.5">{selectedRegion.languages}</dd>
+                    </div>
+                  </dl>
+                )}
+
+                {selectedRegion.notes.length > 0 && (
+                  <dl className="space-y-2.5 border-t border-[#2c352e]/70 pt-2.5">
+                    {selectedRegion.notes.map((note) => (
+                      <div key={note.k}>
+                        <dt className="text-[11px] uppercase tracking-wider text-[#e2b15a]">
+                          {note.k}
+                        </dt>
+                        <dd className="text-xs text-[#f3ecdf]/90 mt-0.5 leading-relaxed">{note.v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+
+                {selectedRegion.places.length > 0 && (
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-[#a39886] mb-1.5">
+                      Cities & Landmarks
+                    </div>
+                    <div className="divide-y divide-[#2c352e]/70">
+                      {selectedRegion.places.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => onSelectPlace(selectedRegion.id, p.id)}
+                          className="w-full min-h-[44px] py-2 text-left flex items-center justify-between gap-2 group"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <LandmarkIcon
+                              symbol={p.symbol}
+                              className="w-4 h-4 text-[#e2b15a] shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <div className="text-sm font-medium text-[#f3ecdf] group-hover:text-[#e2b15a] transition-colors truncate">
+                                {p.name}
+                              </div>
+                              <div className="text-xs text-[#a39886] truncate tabular-nums">
+                                {p.kind} · {p.elevationM.toLocaleString()}m
+                              </div>
+                            </div>
+                          </div>
+                          <span className="text-xs text-[#e2b15a] shrink-0">Fly →</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {selectedRegion.zones.length > 0 && (
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-[#a39886] mb-1.5">
+                      Zones & Territories ({selectedRegion.zones.length})
+                    </div>
+                    <div className="divide-y divide-[#2c352e]/70">
+                      {selectedRegion.zones.map((z) => (
+                        <button
+                          key={z.id}
+                          type="button"
+                          onClick={() => onSelectZone(selectedRegion.id, z.id)}
+                          className="w-full min-h-[44px] py-2 text-left flex items-center justify-between gap-2 group"
+                        >
+                          <span className="text-sm font-medium text-[#f3ecdf] group-hover:text-[#e2b15a] transition-colors truncate">
+                            {z.displayName}
+                          </span>
+                          <span className="text-xs text-[#a39886] tabular-nums shrink-0">
+                            {formatArea(z.areaKm2)}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* Territory / Zone Detail */}
+            {selectedRegion && depth === 'territory' && selectedZone && (
+              <>
+                <p className="text-sm text-[#f3ecdf]/85 leading-relaxed">
+                  {selectedZone.story}
+                </p>
+
+                <div className="grid grid-cols-2 gap-4 py-2.5 border-y border-[#2c352e]">
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-[#a39886]">Terrain</div>
+                    <div className="text-sm font-medium text-[#f3ecdf]">{selectedZone.biome}</div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-[#a39886]">Area</div>
+                    <div className="text-sm font-medium text-[#f3ecdf] tabular-nums">
+                      {formatArea(selectedZone.areaKm2)}
+                    </div>
+                  </div>
+                </div>
+
+                {placesInZone.length > 0 && (
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-[#a39886] mb-1.5">
+                      Places
+                    </div>
+                    <div className="divide-y divide-[#2c352e]/70">
+                      {placesInZone.map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => onSelectPlace(selectedRegion.id, p.id)}
+                          className="w-full min-h-[44px] py-2 text-left flex items-center justify-between gap-2 group"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <LandmarkIcon
+                              symbol={p.symbol}
+                              className="w-4 h-4 text-[#e2b15a] shrink-0"
+                            />
+                            <span className="text-sm font-medium text-[#f3ecdf] group-hover:text-[#e2b15a] truncate">
+                              {p.name}
+                            </span>
+                          </div>
+                          <span className="text-xs text-[#a39886] tabular-nums shrink-0">
+                            {p.elevationM.toLocaleString()}m
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => onSetDepth('region')}
+                  className="w-full min-h-[44px] rounded-lg bg-[#222a24] border border-[#2c352e] hover:border-[#e2b15a]/70 text-xs font-medium text-[#f3ecdf]"
+                >
+                  All zones in {selectedRegion.shortName}
+                </button>
+              </>
+            )}
+
+            {/* Place Detail */}
+            {selectedRegion && depth === 'place' && selectedPlace && (
+              <>
+                <p className="text-sm text-[#f3ecdf]/85 leading-relaxed">
+                  {selectedPlace.lede}
+                </p>
+
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 py-2.5 border-y border-[#2c352e]">
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-[#a39886]">
+                      Elevation
+                    </div>
+                    <div className="text-sm font-medium text-[#f3ecdf] tabular-nums">
+                      {selectedPlace.elevationM.toLocaleString()} m
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-[#a39886]">
+                      Coordinates
+                    </div>
+                    <div className="text-sm font-medium text-[#f3ecdf] tabular-nums">
+                      {selectedPlace.coords[1].toFixed(2)}°N, {selectedPlace.coords[0].toFixed(2)}°E
+                    </div>
+                  </div>
+                  {selectedPlace.population && (
+                    <div>
+                      <div className="text-[11px] uppercase tracking-wider text-[#a39886]">
+                        Population
+                      </div>
+                      <div className="text-sm font-medium text-[#f3ecdf] tabular-nums">
+                        {selectedPlace.population}
+                      </div>
+                    </div>
+                  )}
+                  <div>
+                    <div className="text-[11px] uppercase tracking-wider text-[#a39886]">Region</div>
+                    <div className="text-sm font-medium text-[#f3ecdf]">{selectedRegion.name}</div>
+                  </div>
+                </div>
+
+                {selectedPlace.notes.length > 0 && (
+                  <dl className="space-y-2.5">
+                    {selectedPlace.notes.map((note) => (
+                      <div key={note.k}>
+                        <dt className="text-[11px] uppercase tracking-wider text-[#e2b15a]">
+                          {note.k}
+                        </dt>
+                        <dd className="text-xs text-[#f3ecdf]/90 mt-0.5 leading-relaxed">{note.v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => onSetDepth('region')}
+                    className="flex-1 min-h-[44px] rounded-lg bg-[#222a24] border border-[#2c352e] hover:border-[#e2b15a]/70 text-xs font-medium text-[#f3ecdf]"
+                  >
+                    Back to {selectedRegion.shortName}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onSelectCountry}
+                    className="flex-1 min-h-[44px] rounded-lg bg-[#1f6a45] hover:bg-[#257d52] text-xs font-medium text-[#f3ecdf]"
+                  >
+                    Full Country
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </aside>
+
+      {/* Search Modal */}
+      {searchOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Search Ethiopia regions, zones, and landmarks"
+          className="pointer-events-auto fixed inset-0 z-30 bg-[#0c100e]/85 flex items-start justify-center p-4 pt-16 md:pt-24"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeSearch();
+          }}
+        >
+          <div className="w-full max-w-lg rounded-2xl bg-[#161c18] border border-[#2c352e] shadow-2xl overflow-hidden">
+            <div className="flex items-center gap-2 px-3.5 py-2.5 border-b border-[#2c352e]">
+              <Search className="w-4 h-4 text-[#a39886] shrink-0" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Lalibela, Axum, Kaffa, Irreecha, Borena..."
+                className="w-full min-h-[40px] bg-transparent text-sm text-[#f3ecdf] placeholder:text-[#a39886] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={closeSearch}
+                aria-label="Close search"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#a39886] hover:text-[#f3ecdf]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="max-h-[60dvh] overflow-y-auto divide-y divide-[#2c352e]/60">
+              {filteredResults.length === 0 ? (
+                <div className="p-6 text-center text-sm text-[#a39886]">
+                  No matching regions, zones, or landmarks.
+                </div>
+              ) : (
+                filteredResults.map((item) => {
+                  const placeObj = item.placeId ? getPlaceById(item.placeId) : null;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => {
+                        if (item.placeId) {
+                          onSelectPlace(item.regionId, item.placeId);
+                        } else if (item.zoneId) {
+                          onSelectZone(item.regionId, item.zoneId);
+                        } else {
+                          onSelectRegion(item.regionId);
+                        }
+                        closeSearch();
+                      }}
+                      className="w-full min-h-[48px] px-4 py-2.5 text-left flex items-center justify-between gap-3 hover:bg-[#222a24] transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        {placeObj ? (
+                          <LandmarkIcon
+                            symbol={placeObj.symbol}
+                            className="w-4 h-4 text-[#e2b15a] shrink-0"
+                          />
+                        ) : (
+                          <span
+                            className="w-2.5 h-2.5 rounded-sm shrink-0"
+                            style={{ backgroundColor: item.color }}
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="text-sm font-medium text-[#f3ecdf] truncate">
+                            {item.title}
+                          </div>
+                          <div className="text-xs text-[#a39886] truncate tabular-nums">
+                            {item.subtitle}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="text-[11px] uppercase tracking-wider text-[#e2b15a] shrink-0">
+                        {item.kind}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

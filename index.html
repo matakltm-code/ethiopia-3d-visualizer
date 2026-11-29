@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c100e" />
+    <title>Ethiopia 3D Visualizer – Interactive 3D Regional Atlas</title>
+    <meta name="author" content="Micheal Ataklt" />
+    <meta
+      name="description"
+      content="Explore Ethiopia in 3D: navigate all 12 regions, 2 chartered cities, 112 official zones, Great Rift Valley relief, landmarks, and guided fly-over tours."
+    />
+    <meta
+      name="keywords"
+      content="Ethiopia 3D Visualizer, Ethiopia 3D map, Ethiopia regions, Ethiopia zones, Addis Ababa, Axum, Lalibela, Gondar, Erta Ale, Great Rift Valley, Three.js interactive atlas"
+    />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ethiopia 3D Visualizer" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Ethiopia 3D Visualizer – Interactive 3D Regional Atlas" />
+    <meta
+      property="og:description"
+      content="Explore Ethiopia in 3D: navigate all 12 regions, 2 chartered cities, 112 official zones, Great Rift Valley relief, landmarks, and guided fly-over tours."
+    />
+    <meta property="og:image" content="/og-preview.jpg" />
+    <meta
+      property="og:image:alt"
+      content="Ethiopia 3D Visualizer showing extruded topographic regions and Great Rift Valley relief"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Ethiopia 3D Visualizer – Interactive 3D Regional Atlas" />
+    <meta
+      name="twitter:description"
+      content="Explore Ethiopia in 3D: navigate all 12 regions, 2 chartered cities, 112 official zones, Great Rift Valley relief, landmarks, and guided fly-over tours."
+    />
+    <meta name="twitter:image" content="/og-preview.jpg" />
+    <meta
+      name="twitter:image:alt"
+      content="Ethiopia 3D Visualizer interactive 3D topographic regional atlas"
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Outfit:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Ethiopia 3D Visualizer",
+            "alternateName": "Ethiopia 3D Atlas",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "All",
+            "browserRequirements": "Requires JavaScript and WebGL (includes static fallback)",
+            "inLanguage": "en",
+            "description": "Interactive 3D topographic and cultural atlas of Ethiopia featuring all 12 regions, 2 chartered cities, 112 official OCHA COD-AB 2025 zones, Great Rift Valley relief, 27 landmarks, and a guided fly-over tour.",
+            "keywords": "Ethiopia, 3D Map, OCHA COD-AB 2025, Regions, Zones, Axum, Lalibela, Gondar, Erta Ale, Great Rift Valley",
+            "codeRepository": "https://github.com/matakltm-code/ethiopia-3d-visualizer",
+            "author": {
+              "@type": "Person",
+              "name": "Micheal Ataklt",
+              "email": "mailto:matakltm.code@gmail.com",
+              "telephone": "+251913833334",
+              "sameAs": "https://github.com/matakltm-code/ethiopia-3d-visualizer"
+            },
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "about": {
+              "@type": "Country",
+              "name": "Ethiopia",
+              "description": "Federal Democratic Republic of Ethiopia across 12 regions, 2 chartered cities (Addis Ababa and Dire Dawa), and 112 administrative zones."
+            }
+          },
+          {
+            "@type": "Dataset",
+            "name": "Ethiopia 3D Regional & Landmark Atlas Data",
+            "description": "Simplified OCHA COD-AB 2025 regional and zonal boundary polygons paired with cultural notes, elevation highlights, and 27 landmark coordinates compiled from open internet research.",
+            "creator": {
+              "@type": "Person",
+              "name": "Micheal Ataklt"
+            },
+            "spatialCoverage": {
+              "@type": "Place",
+              "name": "Ethiopia"
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>
+      <main style="padding: 2rem; font-family: system-ui, sans-serif; color: #f3ecdf; background: #0c100e;">
+        <h1>Ethiopia 3D Visualizer</h1>
+        <p>
+          Interactive 3D topographic and regional atlas of Ethiopia by Micheal Ataklt. Explore all 12 regions
+          (Tigray, Afar, Amhara, Oromia, Somali, Benishangul-Gumuz, Gambella, Harari, Sidama, South West Ethiopia Peoples,
+          South Ethiopia, Central Ethiopia), 2 chartered cities (Addis Ababa, Dire Dawa), 112 administrative zones,
+          the Great Rift Valley corridor, and cultural landmarks including Axum, Lalibela, Gondar, Erta Ale,
+          Ras Dashen, Harar Jugol, Konso, Kaffa, and Lake Tana.
+        </p>
+        <p>Enable JavaScript to launch the interactive 3D map and guided tour.</p>
+      </main>
+    </noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

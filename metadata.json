@@ -1,0 +1,6 @@
+{
+  "name": "Ethiopia 3D Visualizer",
+  "description": "Interactive 3D topographic and regional atlas of Ethiopia—explore all 12 regions, chartered cities, geographic zones, and historic landmarks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
