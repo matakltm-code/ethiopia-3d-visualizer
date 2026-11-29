@@ -207,11 +207,11 @@ export function MapCanvas({
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0c100e);
-    scene.fog = new THREE.FogExp2(0x0c100e, 0.013);
+    scene.fog = new THREE.FogExp2(0x0c100e, 0.0055);
 
     const width = Math.max(container.clientWidth, 1);
     const height = Math.max(container.clientHeight, 1);
-    const camera = new THREE.PerspectiveCamera(36, width / height, 0.08, 130);
+    const camera = new THREE.PerspectiveCamera(36, width / height, 0.08, 180);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
@@ -251,7 +251,7 @@ export function MapCanvas({
     controls.panSpeed = 0.72;
     controls.zoomSpeed = 0.92;
     controls.minDistance = 0.9;
-    controls.maxDistance = 30;
+    controls.maxDistance = 85;
     controls.minPolarAngle = 0.14;
     controls.maxPolarAngle = Math.PI * 0.44;
     controls.screenSpacePanning = false;
@@ -279,7 +279,7 @@ export function MapCanvas({
     disposableGeos.push(shadowPlaneGeo);
     disposableMats.push(shadowPlaneMat);
 
-    const plinthGeo = new THREE.PlaneGeometry(72, 72);
+    const plinthGeo = new THREE.PlaneGeometry(160, 160);
     plinthGeo.rotateX(-Math.PI / 2);
     const plinthMat = new THREE.MeshStandardMaterial({
       color: 0x0c100e,
@@ -730,11 +730,11 @@ export function MapCanvas({
           const topY = region.extrudeHeight * yScale + 0.13;
           const pos = lonLatToWorld(zone.center[0], zone.center[1], topY);
           const rawR = frameRadiusFromBBox(zone.bbox, camera.fov, aspect);
-          const radius = THREE.MathUtils.clamp(rawR, 1.35, 11.5);
+          const radius = THREE.MathUtils.clamp(rawR, 1.35, 32);
           desiredTarget.set(
             pos.x + (isDesktopPanel ? -radius * 0.14 : 0),
             topY,
-            pos.z + (isNarrow ? radius * 0.12 : 0)
+            pos.z + (isNarrow ? Math.min(radius * 0.05, 0.85) : 0)
           );
           desiredCamPos.set(
             desiredTarget.x,
@@ -748,11 +748,11 @@ export function MapCanvas({
           const topY = region.extrudeHeight * yScale + 0.08;
           const pos = lonLatToWorld(region.center[0], region.center[1], topY * 0.65);
           const rawR = frameRadiusFromBBox(region.bbox, camera.fov, aspect);
-          const radius = THREE.MathUtils.clamp(rawR, 1.5, 16.5);
+          const radius = THREE.MathUtils.clamp(rawR, 1.5, 45);
           desiredTarget.set(
             pos.x + (isDesktopPanel ? -radius * 0.15 : 0),
             topY * 0.55,
-            pos.z + (isNarrow ? radius * 0.12 : 0)
+            pos.z + (isNarrow ? Math.min(radius * 0.05, 0.85) : 0)
           );
           desiredCamPos.set(
             desiredTarget.x,
@@ -762,9 +762,9 @@ export function MapCanvas({
         }
       } else {
         const rawR = frameRadiusFromBBox(COUNTRY_BBOX, camera.fov, aspect);
-        const radius = THREE.MathUtils.clamp(rawR, 11.5, 25);
+        const radius = THREE.MathUtils.clamp(rawR, 11.5, 68);
         const xShift = isDesktopPanel ? -radius * 0.14 : 0;
-        const zShift = isNarrow ? radius * 0.08 : 0.15;
+        const zShift = isNarrow ? 0.55 : 0.15;
         desiredTarget.set(COUNTRY_WORLD_SPAN.cx + xShift, 0.12, COUNTRY_WORLD_SPAN.cz + zShift);
         desiredCamPos.set(
           desiredTarget.x,
@@ -868,19 +868,20 @@ export function MapCanvas({
         if (projVec.z > 1 || projVec.z < -1) continue;
         const sx = (projVec.x * 0.5 + 0.5) * vw;
         const sy = (-projVec.y * 0.5 + 0.5) * vh;
-        if (sx < 44 || sx > vw - 44 || sy < 58 || sy > vh - 82) continue;
+        if (sx < 14 || sx > vw - 14 || sy < 56 || sy > vh - 82) continue;
 
         const estW = Math.max(76, place.name.length * 6.8 + 30);
+        const renderSx = THREE.MathUtils.clamp(sx, estW * 0.5 + 8, vw - estW * 0.5 - 8);
         const estH = 26;
         const overlaps = placedBoxes.some(
-          (b) => Math.abs(sx - b.x) < (estW + b.w) * 0.48 && Math.abs(sy - b.y) < estH
+          (b) => Math.abs(renderSx - b.x) < (estW + b.w) * 0.48 && Math.abs(sy - b.y) < estH
         );
         if (overlaps && place.id !== pId) continue;
-        placedBoxes.push({ x: sx, y: sy, w: estW, h: estH });
+        placedBoxes.push({ x: renderSx, y: sy, w: estW, h: estH });
 
         const btn = labelPool[poolIdx++];
         btn.style.display = 'inline-flex';
-        btn.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+        btn.style.transform = `translate3d(${renderSx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
         const isActive = place.id === pId;
         btn.style.borderColor = isActive ? '#e2b15a' : '#2c352e';
         btn.style.color = isActive ? '#e2b15a' : '#f3ecdf';

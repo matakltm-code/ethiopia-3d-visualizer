@@ -235,15 +235,15 @@ export function AtlasHud({
   return (
     <div className="pointer-events-none fixed inset-0 z-10 flex flex-col justify-between">
       {/* Top Header & Controls */}
-      <header className="pointer-events-auto safe-top px-2.5 sm:px-5 pt-2.5 pb-2 flex items-center justify-between gap-1.5 bg-gradient-to-b from-[#0c100e]/95 via-[#0c100e]/75 to-transparent">
+      <header className="pointer-events-auto safe-top px-3 sm:px-5 pt-2 sm:pt-2.5 pb-2 flex items-center justify-between gap-2 bg-gradient-to-b from-[#0c100e]/95 via-[#0c100e]/75 to-transparent">
         <div className="flex items-center gap-2 md:gap-4 min-w-0">
           <button
             type="button"
             onClick={onSelectCountry}
-            className="flex items-baseline gap-1.5 min-h-[44px] px-1 text-left shrink-0 group"
+            className="flex items-center md:items-baseline gap-1.5 min-h-[36px] sm:min-h-[44px] px-0.5 sm:px-1 text-left shrink-0 group"
             title="Reset to Ethiopia overview"
           >
-            <span className="display text-base sm:text-xl font-semibold text-[#f3ecdf] group-hover:text-[#e2b15a] transition-colors whitespace-nowrap">
+            <span className="display text-[15px] sm:text-xl font-semibold tracking-tight leading-none text-[#f3ecdf] group-hover:text-[#e2b15a] transition-colors whitespace-nowrap">
               Ethiopia 3D
             </span>
             <span className="hidden md:inline text-xs text-[#a39886] whitespace-nowrap">
@@ -310,19 +310,19 @@ export function AtlasHud({
           </nav>
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center justify-end gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
             onClick={onToggleLandmarks}
             aria-pressed={showLandmarks}
             title={showLandmarks ? 'Hide cultural & historical landmarks' : 'Show cultural & historical landmarks'}
-            className={`min-h-[44px] min-w-[36px] sm:min-w-[44px] px-1.5 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`h-[34px] w-[34px] sm:h-11 sm:w-auto sm:min-w-[44px] sm:px-2 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
               showLandmarks
                 ? 'bg-[#222a24] border-[#e2b15a]/70 text-[#e2b15a]'
                 : 'bg-[#161c18]/90 border-[#2c352e] text-[#a39886] hover:text-[#f3ecdf]'
             }`}
           >
-            <Landmark className="w-4 h-4 shrink-0" />
+            <Landmark className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span className="hidden lg:inline">Landmarks</span>
           </button>
 
@@ -331,13 +331,13 @@ export function AtlasHud({
             onClick={onToggleMapMode}
             aria-pressed={mapMode === 'elevation'}
             title={mapMode === 'elevation' ? 'Switch to regional palette' : 'Color map by elevation terrain'}
-            className={`min-h-[44px] min-w-[36px] sm:min-w-[44px] px-1.5 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`h-[34px] w-[34px] sm:h-11 sm:w-auto sm:min-w-[44px] sm:px-2 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
               mapMode === 'elevation'
                 ? 'bg-[#222a24] border-[#e2b15a]/70 text-[#e2b15a]'
                 : 'bg-[#161c18]/90 border-[#2c352e] text-[#a39886] hover:text-[#f3ecdf]'
             }`}
           >
-            <Layers className="w-4 h-4 shrink-0" />
+            <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span className="hidden lg:inline">
               {mapMode === 'elevation' ? 'Elevation' : 'Regions'}
             </span>
@@ -348,13 +348,13 @@ export function AtlasHud({
             onClick={onToggleRelief}
             aria-pressed={reliefBoost}
             title={reliefBoost ? 'Standard relief height' : 'Boost 3D elevation relief'}
-            className={`min-h-[44px] min-w-[36px] sm:min-w-[44px] px-1.5 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`h-[34px] w-[34px] sm:h-11 sm:w-auto sm:min-w-[44px] sm:px-2 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
               reliefBoost
                 ? 'bg-[#222a24] border-[#e2b15a]/70 text-[#e2b15a]'
                 : 'bg-[#161c18]/90 border-[#2c352e] text-[#a39886] hover:text-[#f3ecdf]'
             }`}
           >
-            <Mountain className="w-4 h-4 shrink-0" />
+            <Mountain className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span className="hidden lg:inline">Relief</span>
           </button>
 
@@ -363,13 +363,13 @@ export function AtlasHud({
             onClick={onToggleRift}
             aria-pressed={showRift}
             title={showRift ? 'Hide Great Rift Valley path' : 'Show Great Rift Valley path'}
-            className={`min-h-[44px] min-w-[36px] sm:min-w-[44px] px-1.5 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`h-[34px] w-[34px] sm:h-11 sm:w-auto sm:min-w-[44px] sm:px-2 lg:px-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
               showRift
                 ? 'bg-[#222a24] border-[#e2b15a]/70 text-[#e2b15a]'
                 : 'bg-[#161c18]/90 border-[#2c352e] text-[#a39886] hover:text-[#f3ecdf]'
             }`}
           >
-            <Route className="w-4 h-4 shrink-0" />
+            <Route className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span className="hidden lg:inline">Rift</span>
           </button>
 
@@ -378,16 +378,16 @@ export function AtlasHud({
             onClick={onToggleTour}
             aria-pressed={tourActive}
             title={tourActive ? 'Stop Guided Tour' : 'Start Guided Tour across Ethiopia highlights'}
-            className={`min-h-[44px] min-w-[36px] sm:min-w-[44px] px-1.5 lg:px-3 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+            className={`h-[34px] w-[34px] sm:h-11 sm:w-auto sm:min-w-[44px] sm:px-2.5 lg:px-3 rounded-lg border flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
               tourActive
                 ? 'bg-[#e2b15a] border-[#e2b15a] text-[#0c100e]'
                 : 'bg-[#1f6a45] border-[#2c8a5b] text-[#f3ecdf] hover:bg-[#257d52]'
             }`}
           >
             {tourActive ? (
-              <Square className="w-3.5 h-3.5 fill-current shrink-0" />
+              <Square className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-current shrink-0" />
             ) : (
-              <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+              <Play className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-current shrink-0" />
             )}
             <span className="hidden sm:inline">{tourActive ? 'Stop' : 'Guided Tour'}</span>
           </button>
@@ -397,10 +397,10 @@ export function AtlasHud({
             onClick={onResetView}
             title="Align North & Reset Camera"
             aria-label="Align North and Reset Camera"
-            className="min-h-[44px] min-w-[36px] sm:min-w-[44px] rounded-lg bg-[#161c18]/90 border border-[#2c352e] text-[#e2b15a] hover:border-[#e2b15a]/70 flex items-center justify-center shrink-0 transition-colors"
+            className="h-[34px] w-[34px] sm:h-11 sm:w-11 rounded-lg bg-[#161c18]/90 border border-[#2c352e] text-[#e2b15a] hover:border-[#e2b15a]/70 flex items-center justify-center shrink-0 transition-colors"
           >
             <Compass
-              className="w-4 h-4 transition-transform duration-150"
+              className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-150"
               style={{ transform: `rotate(${-bearingDeg}deg)` }}
             />
           </button>
@@ -410,9 +410,9 @@ export function AtlasHud({
             onClick={() => setSearchOpen(true)}
             title="Search regions, zones, and landmarks (/)"
             aria-label="Search Ethiopia atlas"
-            className="min-h-[44px] min-w-[36px] sm:min-w-[44px] px-1.5 lg:px-2.5 rounded-lg bg-[#161c18]/90 border border-[#2c352e] text-[#f3ecdf] hover:border-[#e2b15a]/70 flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
+            className="h-[34px] w-[34px] sm:h-11 sm:w-auto sm:min-w-[44px] sm:px-2 lg:px-2.5 rounded-lg bg-[#161c18]/90 border border-[#2c352e] text-[#f3ecdf] hover:border-[#e2b15a]/70 flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors"
           >
-            <Search className="w-4 h-4 shrink-0" />
+            <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             <span className="hidden lg:inline">Search</span>
           </button>
         </div>
