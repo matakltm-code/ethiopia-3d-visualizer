@@ -3,16 +3,16 @@
 > Interactive, mobile-first 3D geographic, topographic, and cultural atlas of Ethiopia built with React 19, TypeScript, Tailwind CSS v4, and Three.js.
 
 ## Overview
-Ethiopia 3D Visualizer is an open educational and portfolio prototype designed so anyone can quickly explore Ethiopia's administrative geography, elevation relief, Great East African Rift Valley corridor, and cultural landmarks in an interactive 3D viewport.
+Ethiopia 3D Visualizer is an open educational and portfolio prototype designed so anyone can quickly explore Ethiopia's administrative geography, elevation relief, Great East African Rift Valley corridor, and cultural heritage landmarks in an interactive 3D viewport.
 
 ## Core Capabilities
 - **4-Depth Spatial Exploration**: Country -> Region -> Territory (Zone) -> Place.
 - **Administrative Coverage (OCHA COD-AB 2025 simplified boundaries)**:
-  - 12 Federal Regions: Tigray, Afar, Amhara, Oromia, Somali, Benishangul-Gumuz, Gambella, Harari, Sidama, South West Ethiopia Peoples, South Ethiopia, Central Ethiopia
-  - 2 Chartered Cities: Addis Ababa, Dire Dawa
+  - 12 Federal Regions: Tigray, Afar, Amhara, Oromia, Somali, Benishangul-Gumuz, Gambella, Harari, Sidama (2020), South West Ethiopia Peoples (2021), South Ethiopia (2023), Central Ethiopia (2023)
+  - 2 Chartered Cities: Addis Ababa (11 sub-cities), Dire Dawa (Urban & Gurgura rural)
   - Contested Boundary Areas (`ET99`)
   - 112 clickable 3D administrative zones
-- **Landmarks Overlay & Symbolic Vector Badges**: Toggleable markers for 27 historical and natural sites including Axum (stelae), Lalibela (rock-hewn cross), Gondar (Fasil Ghebbi), Erta Ale (volcano), Ras Dashen, Bale Mountains, Harar Jugol, Konso cultural terraces, Lake Tana, Kaffa coffee forest, Tiya stelae, and the Grand Ethiopian Renaissance Dam.
+- **Landmarks Overlay & Symbolic Vector Badges**: Toggleable markers for 35 historical, cultural, and UNESCO World Heritage sites including Aksum, Temple of Yeha (~700 BCE), Gheralta cliffs, Al-Nejashi Mosque, Lalibela, Fasil Ghebbi (Gondar), Lake Tana monasteries, Ras Dashen, Lower Awash (Hadar), Erta Ale & Dallol, Melka Kunture & Balchit, Sof Omar & Dire Sheikh Hussein, Borana Singing Wells, Konso terraces, Gedeo megaliths, Lower Omo Valley, Halala Kella walls, Mankira Forest (Kaffa), Tiya stelae & Adadi Mariam, Harar Jugol, Gudumale (Hawassa), Xeer Ciise, and the Grand Ethiopian Renaissance Dam.
 - **Guided Tour**: Automated sequential 3D fly-over across 9 signature geographic and cultural highlights with Pause/Resume, Prev/Next, and exit controls.
 - **Instant `/` Search**: Client-side ranked search across regions, zones, landmarks, peoples, and cultural traditions.
 
@@ -23,4 +23,4 @@ Ethiopia 3D Visualizer is an open educational and portfolio prototype designed s
 - **Repository**: https://github.com/matakltm-code/ethiopia-3d-visualizer
 
 ## Data Note
-Cultural notes, elevation highlights, and landmark descriptions were compiled from open internet research and OCHA COD-AB 2025 boundary geometries. Corrections or updates are welcome at matakltm.code@gmail.com.
+Regional structures, cultural notes, elevation highlights, and landmark descriptions were compiled from open internet research and OCHA COD-AB 2025 boundary geometries. Corrections or updates are welcome at matakltm.code@gmail.com.

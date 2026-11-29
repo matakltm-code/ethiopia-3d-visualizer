@@ -37,6 +37,12 @@ const PATH_MAP: Record<LandmarkSymbol, string> = {
   // Tiya engraved stele
   stele:
     '<path d="M9 20V6C9 4.3 10.3 3 12 3C13.7 3 15 4.3 15 6V20H9Z" stroke="currentColor" stroke-width="1.7"/><path d="M12 7.5V15.5M10.5 10.5H13.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
+  // Historic mosque dome & minaret (Al-Nejashi / Dire Sheikh Hussein / Alkeso)
+  mosque:
+    '<path d="M6 20V13C6 9.7 8.7 7 12 7C15.3 7 18 9.7 18 13V20H6Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 3.5V7M4 20V11M20 20V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10.5 20V15.5C10.5 14.7 11.2 14 12 14C12.8 14 13.5 14.7 13.5 15.5V20" stroke="currentColor" stroke-width="1.4"/>',
+  // Archaeological / cave / paleoanthropological heritage arch (Hadar / Melka Kunture / Sof Omar)
+  cave:
+    '<path d="M3 20C3.5 11.5 6.8 5.5 12 5.5C17.2 5.5 20.5 11.5 21 20H3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 20C8.8 15.5 10.1 12.5 12 12.5C13.9 12.5 15.2 15.5 15.5 20" stroke="currentColor" stroke-width="1.5"/>',
 };
 
 export function getLandmarkSvgString(symbol: LandmarkSymbol, size = 13): string {
@@ -126,6 +132,19 @@ export function LandmarkIcon({
         <>
           <path d="M9 20V6C9 4.3 10.3 3 12 3C13.7 3 15 4.3 15 6V20H9Z" stroke="currentColor" strokeWidth="1.7" />
           <path d="M12 7.5V15.5M10.5 10.5H13.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+        </>
+      )}
+      {symbol === 'mosque' && (
+        <>
+          <path d="M6 20V13C6 9.7 8.7 7 12 7C15.3 7 18 9.7 18 13V20H6Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M12 3.5V7M4 20V11M20 20V11" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M10.5 20V15.5C10.5 14.7 11.2 14 12 14C12.8 14 13.5 14.7 13.5 15.5V20" stroke="currentColor" strokeWidth="1.4" />
+        </>
+      )}
+      {symbol === 'cave' && (
+        <>
+          <path d="M3 20C3.5 11.5 6.8 5.5 12 5.5C17.2 5.5 20.5 11.5 21 20H3Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M8.5 20C8.8 15.5 10.1 12.5 12 12.5C13.9 12.5 15.2 15.5 15.5 20" stroke="currentColor" strokeWidth="1.5" />
         </>
       )}
     </svg>

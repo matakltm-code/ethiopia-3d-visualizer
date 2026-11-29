@@ -60,6 +60,11 @@ describe('ethiopiaAtlas dataset integrity', () => {
     const kaffaHits = searchAtlas('Kaffa');
     expect(kaffaHits.some((h) => h.regionId === 'ET11')).toBe(true);
 
+    expect(searchAtlas('Melka Kunture')[0]?.placeId).toBe('melka-kunture');
+    expect(searchAtlas('Halala Kella')[0]?.placeId).toBe('halala-kella');
+    expect(searchAtlas('Al-Nejashi')[0]?.placeId).toBe('al-nejashi');
+    expect(searchAtlas('Hadar')[0]?.placeId).toBe('hadar');
+
     expect(searchAtlas('zzz-nonexistent-query')).toEqual([]);
   });
 
