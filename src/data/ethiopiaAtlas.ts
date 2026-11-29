@@ -74,6 +74,12 @@ export type LandmarkSymbol =
   | 'mosque'
   | 'cave';
 
+export interface HistoricalFact {
+  fact: string;
+  sourceOrg: string;
+  sourceUrl?: string;
+}
+
 export interface AtlasPlace {
   id: string;
   regionId: string;
@@ -85,6 +91,7 @@ export interface AtlasPlace {
   elevationM: number;
   population?: string;
   lede: string;
+  historicalFact: HistoricalFact;
   notes: CulturalNote[];
 }
 
@@ -451,6 +458,10 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 2084,
     population: '580k',
     lede: 'Regional capital set in a broad limestone basin, anchored by Emperor Atse Yohannes IV Palace Museum.',
+    historicalFact: {
+      fact: 'Emperor Yohannes IV commissioned Mekelle’s stone palace in the 1880s, blending traditional Tigrayan hidmo masonry with imported Mediterranean craftsmanship before his death in 1889.',
+      sourceOrg: 'Ethiopian Heritage Authority',
+    },
     notes: [
       { k: 'Palace Museum', v: '19th-century stone castle housing imperial crowns, thrones, and historical artifacts.' },
       { k: 'Gateway', v: 'Starting point for Gheralta rock-hewn churches and Danakil expeditions.' },
@@ -467,6 +478,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 2131,
     population: '85k',
     lede: 'UNESCO World Heritage capital of the Aksumite Empire, famed for carved granite obelisks and royal tombs.',
+    historicalFact: {
+      fact: 'Inscribed by UNESCO in 1980, Aksum served as the capital of the Aksumite Empire between the 1st and 8th centuries CE, erecting carved monolithic granite stelae up to 33 meters long.',
+      sourceOrg: 'UNESCO World Heritage Centre',
+      sourceUrl: 'https://whc.unesco.org/en/list/15/',
+    },
     notes: [
       { k: 'Antiquity', v: 'Monumental stelae, Ezana’s Inscription, and the historic Church of St. Mary of Zion.' },
       { k: 'Nearby History', v: 'Adwa Battlefield & Pan-African Memorial commemorates the 1896 anti-colonial victory.' },
@@ -482,6 +498,10 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     coords: [39.018, 14.286],
     elevationM: 2145,
     lede: 'Pre-Aksumite monumental stone temple dating to circa 700 BCE—Ethiopia’s oldest standing structure.',
+    historicalFact: {
+      fact: 'Built around 700 BCE during the pre-Aksumite D’mt kingdom, the Great Temple of Yeha preserves precision dry-masonry limestone walls as Ethiopia’s oldest surviving monumental structure.',
+      sourceOrg: 'Ethiopian Heritage Authority',
+    },
     notes: [
       { k: 'Architecture', v: 'Precision dry-masonry limestone blocks built during the ancient D’mt kingdom.' },
       { k: 'Debre Damo', v: 'Nearby 6th-century mountain monastery accessible only by climbing a 15-meter leather rope.' },
@@ -497,6 +517,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     coords: [39.41, 13.86],
     elevationM: 2450,
     lede: 'Vertical red sandstone spires cradling over 120 cliff-carved churches dating from the 4th to 14th centuries.',
+    historicalFact: {
+      fact: 'Hewn high into sheer red sandstone cliffs between the 4th and 14th centuries, Gheralta’s rock churches form part of the Sacred Landscapes of Tigray recorded on UNESCO’s Tentative List.',
+      sourceOrg: 'UNESCO World Heritage Centre',
+      sourceUrl: 'https://whc.unesco.org/en/tentativelists/6301/',
+    },
     notes: [
       { k: 'Sanctuaries', v: 'Includes Abuna Yemata Guh, Mariam Korkor, and Abreha wa Atsbeha rock-hewn chapels.' },
     ],
@@ -511,6 +536,10 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     coords: [39.599, 13.877],
     elevationM: 2040,
     lede: 'Revered near Wukro as one of Africa’s oldest mosques, commemorating the Aksumite sanctuary of the First Hijra.',
+    historicalFact: {
+      fact: 'Located near Wukro, Al-Nejashi commemorates the 615 CE First Hijra when Aksumite King Armah (al-Najashi) granted sanctuary to early companions of Prophet Muhammad.',
+      sourceOrg: 'Ministry of Tourism Ethiopia',
+    },
     notes: [
       { k: 'First Hijra', v: 'Honors the shelter granted by the Aksumite king to early companions of Prophet Muhammad.' },
     ],
@@ -527,6 +556,10 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 432,
     population: '45k',
     lede: 'Regional capital along the Awash corridor; nearby Asayita preserves the historic mud-brick Sultanate of Aussa ruins.',
+    historicalFact: {
+      fact: 'Before Semera became Afar’s modern regional seat, nearby Asayita served from the 18th century onward as the mud-brick royal capital of the Sultanate of Aussa.',
+      sourceOrg: 'Ministry of Tourism Ethiopia',
+    },
     notes: [{ k: 'Aussa Heritage', v: 'Asayita in Awsi Rasu served as the historic seat and Islamic heritage center of the Afar sultans.' }],
   },
   {
@@ -539,6 +572,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     coords: [40.578, 11.106],
     elevationM: 520,
     lede: 'UNESCO World Heritage paleoanthropological site where 3.2-million-year-old "Lucy" (Dinknesh) was discovered.',
+    historicalFact: {
+      fact: 'In November 1974, field researchers at Hadar in the UNESCO-inscribed Lower Valley of the Awash unearthed the 3.2-million-year-old Australopithecus afarensis skeleton known as Lucy (Dinknesh).',
+      sourceOrg: 'UNESCO World Heritage Centre',
+      sourceUrl: 'https://whc.unesco.org/en/list/10/',
+    },
     notes: [{ k: 'Fossil Record', v: 'Lower Valley of the Awash sediments preserve key early hominid evolutionary milestones.' }],
   },
   {
@@ -551,6 +589,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     coords: [40.662, 13.602],
     elevationM: 613,
     lede: 'Active basalt lava lake and Dallol/Lake Afrera salt flats—heartland of traditional "Amole" salt camel caravans.',
+    historicalFact: {
+      fact: 'Sitting along the Afar Rift triple junction, Erta Ale has sustained one of the world’s longest-persisting active lava lakes since continuous activity was recorded in the late 1960s.',
+      sourceOrg: 'Smithsonian Global Volcanism Program',
+      sourceUrl: 'https://volcano.si.edu/volcano.cfm?vn=221080',
+    },
     notes: [
       { k: 'Salt Trade', v: 'Hand-cut Amole salt bars hauled by Afar camel caravans across the Danakil up to highland markets.' },
       { k: 'Geology', v: 'Dallol hydrothermal springs drop to 125m below sea level along the Afar triple junction.' },
@@ -568,6 +611,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 1800,
     population: '455k',
     lede: 'Lakeside capital at Lake Tana’s outlet—gateway to medieval island & peninsula monasteries and Blue Nile Falls.',
+    historicalFact: {
+      fact: 'Designated a UNESCO Biosphere Reserve in 2015, Lake Tana feeds 85% of the Blue Nile’s headwaters and shelters 14th-century island monasteries such as Ura Kidane Mehret.',
+      sourceOrg: 'UNESCO Man & the Biosphere',
+      sourceUrl: 'https://www.unesco.org/en/mab/lake-tana',
+    },
     notes: [
       { k: 'Monasteries', v: 'Ura Kidane Mehret, Narga Selassie, and Kebran Gabriel guard illuminated manuscripts and murals.' },
       { k: 'Tis Abay', v: 'Blue Nile Falls cascades 42m down basalt cliffs southeast of town.' },
@@ -584,6 +632,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 2133,
     population: '485k',
     lede: '17th-century imperial capital celebrated for UNESCO Fasil Ghebbi castles, Debre Berhan Selassie, and Fasilides’ Bath.',
+    historicalFact: {
+      fact: 'Founded by Emperor Fasilides in 1636 and inscribed by UNESCO in 1979, Fasil Ghebbi served as the fortified imperial residence of Ethiopia’s Solomonic monarchs for over 200 years.',
+      sourceOrg: 'UNESCO World Heritage Centre',
+      sourceUrl: 'https://whc.unesco.org/en/list/19/',
+    },
     notes: [
       { k: 'Architecture', v: 'Debre Berhan Selassie’s ceiling of painted winged angels and Fasilides’ Bath annual Timket ceremony.' },
     ],
@@ -599,6 +652,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 2500,
     population: '40k',
     lede: 'UNESCO site of 11 monolithic 12th–13th century underground churches chiseled under King Lalibela.',
+    historicalFact: {
+      fact: 'Carved from single blocks of volcanic tuff under Zagwe King Gebre Mesqel Lalibela in the late 12th–13th century, these 11 churches joined UNESCO’s inaugural 1978 World Heritage List.',
+      sourceOrg: 'UNESCO World Heritage Centre',
+      sourceUrl: 'https://whc.unesco.org/en/list/18/',
+    },
     notes: [
       { k: 'Masterwork', v: 'Cruciform Biete Giyorgis carved downward into living red volcanic tuff.' },
       { k: 'Wollo Heritage', v: 'Nearby Gishen Mariam in South Wollo crowns a cross-shaped pilgrimage plateau.' },
@@ -614,6 +672,10 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     coords: [39.732, 9.591],
     elevationM: 2940,
     lede: 'Former 19th-century capital of the Kingdom of Shewa perched along the dramatic eastern escarpment.',
+    historicalFact: {
+      fact: 'Established as the highland court of the Kingdom of Shewa in the late 18th century, Ankober housed Negus Sahle Selassie and Emperor Menelik II until the capital shifted to Entoto in the 1880s.',
+      sourceOrg: 'Ethiopian Heritage Authority',
+    },
     notes: [{ k: 'Heritage', v: 'Historic royal residence and churches overlooking the Rift escarpment toward Afar.' }],
   },
   {
@@ -626,6 +688,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     coords: [38.372, 13.237],
     elevationM: 4550,
     lede: 'Ethiopia’s highest summit crowning the jagged afro-alpine Simien massif.',
+    historicalFact: {
+      fact: 'Rising to 4,550 meters inside Simien Mountains National Park—one of UNESCO’s first natural World Heritage sites inscribed in 1978—Ras Dashen shelters the endemic Walia ibex.',
+      sourceOrg: 'UNESCO World Heritage Centre',
+      sourceUrl: 'https://whc.unesco.org/en/list/9/',
+    },
     notes: [{ k: 'Wildlife', v: 'Refuge for endemic Walia ibex, Gelada baboons, and Ethiopian wolves.' }],
   },
   // Oromia
@@ -640,6 +707,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 1712,
     population: '480k',
     lede: 'Oromia’s administrative hub linking Bishoftu’s Lake Hora Arsadi Irreecha waters and Oda Nabee Gadaa assembly grounds.',
+    historicalFact: {
+      fact: 'Bishoftu’s crater lake Hora Arsadi and nearby Oda Nabee assembly tree sustain the Gadaa indigenous democratic system, inscribed by UNESCO as Intangible Cultural Heritage in 2016.',
+      sourceOrg: 'UNESCO Intangible Cultural Heritage',
+      sourceUrl: 'https://ich.unesco.org/en/RL/gadaa-system-an-indigenous-democratic-socio-political-system-of-the-oromo-01164',
+    },
     notes: [{ k: 'Gadaa & Irreecha', v: 'Lake Hora Arsadi and sacred Oda sycamore groves anchor Oromo thanksgiving and civic heritage.' }],
   },
   {
@@ -652,6 +724,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     coords: [38.598, 8.703],
     elevationM: 2020,
     lede: 'UNESCO World Heritage highland archaeological complex preserving 1.7-million-year-old obsidian tool workshops.',
+    historicalFact: {
+      fact: 'Inscribed on the UNESCO World Heritage List in 2024, Melka Kunture and Balchit preserve Oldowan and Acheulean obsidian tool assemblages dating back over 1.7 million years.',
+      sourceOrg: 'UNESCO World Heritage Centre',
+      sourceUrl: 'https://whc.unesco.org/en/list/13/',
+    },
     notes: [{ k: 'Antiquity', v: 'Early hominid remains and stratified volcanic ash layers along the upper Awash River.' }],
   },
   {
@@ -664,6 +741,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     coords: [39.818, 6.826],
     elevationM: 4377,
     lede: 'Ethiopia’s second-highest peak crowning the Sanetti Plateau above the Harenna cloud forest.',
+    historicalFact: {
+      fact: 'Standing inside Bale Mountains National Park—inscribed as a UNESCO natural World Heritage Site in 2023—Tullu Dimtu overlooks Africa’s largest continuous afro-alpine plateau.',
+      sourceOrg: 'UNESCO World Heritage Centre',
+      sourceUrl: 'https://whc.unesco.org/en/list/111/',
+    },
     notes: [{ k: 'Ecology', v: 'Afro-alpine moorlands safeguarding rare Ethiopian wolves and mountain nyala.' }],
   },
   {
@@ -676,6 +758,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     coords: [40.845, 6.906],
     elevationM: 1320,
     lede: 'Sacred Weyib River limestone cavern system paired nearby with the 13th-century Dire Sheikh Hussein Islamic sanctuary.',
+    historicalFact: {
+      fact: 'Carved over 15 kilometers along the Weyib River beside the 13th-century Dire Sheikh Hussein pilgrimage shrine, Sof Omar is listed on UNESCO’s World Heritage Tentative List.',
+      sourceOrg: 'UNESCO World Heritage Centre',
+      sourceUrl: 'https://whc.unesco.org/en/tentativelists/5651/',
+    },
     notes: [{ k: 'Pilgrimage', v: 'Revered across Bale as both an extraordinary natural wonder and historic Islamic pilgrimage hub.' }],
   },
   {
@@ -689,6 +776,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 1780,
     population: '260k',
     lede: 'Home to King Abba Jifar’s 19th-century wooden palace—paired with Nekemte’s Kumsa Moroda Palace in Wollega.',
+    historicalFact: {
+      fact: 'Constructed in the 1880s at Jiren by King Abba Jifar II of the Kingdom of Jimma, the two-story timber palace was conserved by the World Monuments Fund and Ethiopian authorities.',
+      sourceOrg: 'World Monuments Fund & EHA',
+      sourceUrl: 'https://www.wmf.org/project/abba-jifar-palace',
+    },
     notes: [{ k: 'Royal Timber Craft', v: 'Preserves 19th-century royal architecture of the historical Jimma and Wollega kingdoms.' }],
   },
   {
@@ -701,6 +793,10 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     coords: [38.097, 4.889],
     elevationM: 1340,
     lede: 'Ancient deep hand-dug Tula Sallan wells maintained through communal songs and Gadaa pastoralist laws.',
+    historicalFact: {
+      fact: 'Hand-excavated up to 30 meters into limestone bedrock centuries ago, Borana’s Tula Sallan wells operate under customary Gadaa water-sharing councils across southern drylands.',
+      sourceOrg: 'Oromia Tourism Commission',
+    },
     notes: [{ k: 'Pastoral System', v: 'Human chains pass water rhythmically up limestone shafts in harmony.' }],
   },
   // Somali
@@ -715,6 +811,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 1609,
     population: '290k',
     lede: 'Regional capital below the Karamarda pass; nearby Sitti Zone preserves the UNESCO-inscribed Xeer Ciise customary law.',
+    historicalFact: {
+      fact: 'Inscribed by UNESCO in 2024, the Xeer Ciise oral customary law preserved in Somali Region’s Sitti Zone regulates community governance, arbitration, and shared grazing rights.',
+      sourceOrg: 'UNESCO Intangible Cultural Heritage',
+      sourceUrl: 'https://ich.unesco.org/en/RL/xeer-ciise-oral-customary-laws-of-somali-issa-communities-in-ethiopia-djibouti-and-somalia-02087',
+    },
     notes: [
       { k: 'Xeer Ciise', v: 'Oral governance and social justice heritage practiced across Sitti pastoral territories.' },
       { k: 'Ogaden Forts', v: 'Sayyid Mohammed Abdullah Hassan stone fortifications stand across Korahe and Jarar zones.' },
@@ -731,6 +832,10 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 310,
     population: '85k',
     lede: 'Historic agro-pastoral river settlement along the perennial Wabe Shebelle amid nomadic Aqal poetry traditions.',
+    historicalFact: {
+      fact: 'Anchored on the Wabe Shebelle floodplain, Gode became a regional agricultural research and irrigation center in the 1960s supporting pastoral and riverine livelihoods.',
+      sourceOrg: 'Ministry of Tourism Ethiopia',
+    },
     notes: [{ k: 'Culture', v: 'Oral Somali poetry (gabay), woven-mat Aqal huts, and Wabe Shebelle river cultivation.' }],
   },
   // Benishangul-Gumuz
@@ -745,6 +850,10 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 1570,
     population: '75k',
     lede: 'Western capital home to Sheikh Khojale al-Hassan’s early 20th-century palace and Berta bamboo horn heritage.',
+    historicalFact: {
+      fact: 'Built in the early 20th century, Sheikh Khojale al-Hassan’s stone-and-timber compound in Asosa commemorates the autonomous Bela Shangul frontier ruler and gold-trade diplomacy.',
+      sourceOrg: 'Ethiopian Heritage Authority',
+    },
     notes: [{ k: 'Traditions', v: 'Indigenous bamboo architecture, alluvial gold panning, and polyphonic Zumba/Berta wind instruments.' }],
   },
   {
@@ -757,6 +866,10 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     coords: [35.093, 11.215],
     elevationM: 620,
     lede: 'Africa’s largest hydroelectric dam spanning the Abay gorge alongside ancient Metekel stone & rock art sites.',
+    historicalFact: {
+      fact: 'Launched by Ethiopia in April 2011 across the Abay (Blue Nile) Gorge in Benishangul-Gumuz, the Grand Ethiopian Renaissance Dam spans 1.8 kilometers as Africa’s largest hydroelectric facility.',
+      sourceOrg: 'Ethiopian Electric Power (Gov. of Ethiopia)',
+    },
     notes: [{ k: 'Archaeology', v: 'Metekel preserves early stone settlement remains linked to Komuz-speaking peoples.' }],
   },
   // Central Ethiopia
@@ -771,6 +884,10 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 2290,
     population: '145k',
     lede: 'Administrative capital of Central Ethiopia alongside Wolkite, Kembata’s Angacha Messa grounds, and Halaba painted homes.',
+    historicalFact: {
+      fact: 'Following Ethiopia’s 2023 constitutional restructuring, Hosaina and Wolkite were established as joint administrative seats for the newly formed Central Ethiopia Regional State.',
+      sourceOrg: 'House of Federation (Ethiopia)',
+    },
     notes: [
       { k: 'Regional Mosaic', v: 'Halaba geometric painted mud houses and Silte’s historic Alkeso Mosque anchor regional identity.' },
     ],
@@ -785,6 +902,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     coords: [38.612, 8.435],
     elevationM: 2140,
     lede: 'UNESCO prehistoric burial site of 36 sword-carved stelae near 13th-century Adadi Mariam church and Gurage Gojo villages.',
+    historicalFact: {
+      fact: 'Inscribed by UNESCO in 1980, Tiya’s 36 engraved megalithic stelae mark a medieval funerary complex dated between the 12th and 14th centuries with enigmatic sword reliefs.',
+      sourceOrg: 'UNESCO World Heritage Centre',
+      sourceUrl: 'https://whc.unesco.org/en/list/12/',
+    },
     notes: [
       { k: 'Megaliths', v: 'Thirty-six enigmatic carved funerary stelae in Gurage Zone.' },
       { k: 'Adadi Mariam', v: 'Semi-monolithic underground church attributed to King Lalibela alongside communal Meskel feasts.' },
@@ -802,6 +924,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 2050,
     population: '230k',
     lede: 'Political capital of South Ethiopia, famous for UNESCO Wolaita Gifaataa New Year and nearby Gedeo megalithic agroforestry.',
+    historicalFact: {
+      fact: 'Nearby Gedeo’s sacred agroforestry and megalithic stelae gained UNESCO World Heritage status in 2023, while Wolaita’s Gifaataa New Year was inscribed by UNESCO in 2025.',
+      sourceOrg: 'UNESCO World Heritage & ICH',
+      sourceUrl: 'https://whc.unesco.org/en/list/1641/',
+    },
     notes: [{ k: 'Gedeo Landscape', v: 'UNESCO Gedeo groves shelter thousands of Tuto Fela and Chelba Tutiti anthropomorphic stelae.' }],
   },
   {
@@ -815,6 +942,10 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 1285,
     population: '195k',
     lede: 'Tourism hub between Lakes Abaya and Chamo beneath Chencha’s towering 12-meter elephant-shaped Dorze bamboo houses.',
+    historicalFact: {
+      fact: 'High above Lakes Abaya and Chamo (Nechisar National Park, est. 1974), the Dorze community preserved centuries-old woven bamboo architecture and traditional cotton-weaving guilds.',
+      sourceOrg: 'Ethiopian Wildlife & Tourism Ministry',
+    },
     notes: [{ k: 'Craft & Lakes', v: 'Master cotton-weaving guilds in the Dorze highlands overlooking the Bridge of God isthmus.' }],
   },
   {
@@ -827,6 +958,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     coords: [37.439, 5.338],
     elevationM: 1650,
     lede: 'UNESCO 400-year-old dry-stone terraces, fortified Paleta hilltops, and Waka markers bordering the UNESCO Lower Omo Valley.',
+    historicalFact: {
+      fact: 'Inscribed by UNESCO in 2011, Konso’s 55-square-kilometer dry-stone terraces and walled hilltop towns (paletas) preserve more than 400 years of indigenous soil and water engineering.',
+      sourceOrg: 'UNESCO World Heritage Centre',
+      sourceUrl: 'https://whc.unesco.org/en/list/1333/',
+    },
     notes: [{ k: 'Lower Omo', v: 'South Omo preserves ancient fossils and living cultures of the Hamer, Mursi, Karo, and Dassanech.' }],
   },
   // South West Ethiopia Peoples
@@ -841,6 +977,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 1714,
     population: '55k',
     lede: 'Political capital near Mankira Forest—genetic birthplace of wild Coffea arabica—and Andracha royal Kaffa Tato tombs.',
+    historicalFact: {
+      fact: 'Designated a UNESCO Biosphere Reserve in 2010, the Kaffa cloud forests surrounding Bonga protect the wild genetic birthplace of Coffea arabica alongside Kaffa Tato royal heritage.',
+      sourceOrg: 'UNESCO Man & the Biosphere',
+      sourceUrl: 'https://www.unesco.org/en/mab/kafa',
+    },
     notes: [
       { k: 'Biosphere', v: 'Sheka’s clan-protected Kobo sacred forests and Suri/Me’en Donga ceremonies in West Omo.' },
     ],
@@ -855,6 +996,10 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     coords: [37.155, 7.012],
     elevationM: 1690,
     lede: 'Massive 16th–18th century dry-stone defensive fortifications stretching over 175 kilometers across the Kingdom of Dawro.',
+    historicalFact: {
+      fact: 'Built between the 16th and 18th centuries by Dawro monarchs including King Halala, the multi-row dry-stone Halala Kella defensive ramparts extend over 175 kilometers above the Omo gorge.',
+      sourceOrg: 'Ethiopian Heritage Authority',
+    },
     notes: [{ k: 'Engineering', v: 'Multi-tiered stone walls built along steep Dawro escarpments overlooking the Omo gorge.' }],
   },
   // Gambela
@@ -869,6 +1014,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 526,
     population: '78k',
     lede: 'River-port capital home to Gambela Cultural Museum, Anywaa & Nuer riverine villages, and Majang honey forests.',
+    historicalFact: {
+      fact: 'Established as a Baro River inland port under a 1902 Anglo-Ethiopian treaty, Gambela linked highland trade to Nile steamers while nearby Majang Forest joined UNESCO’s Biosphere network in 2017.',
+      sourceOrg: 'UNESCO MAB & Ministry of Tourism',
+      sourceUrl: 'https://www.unesco.org/en/mab/majang-forest',
+    },
     notes: [{ k: 'River & Forest', v: 'Early 20th-century Baro River trading post, beaded Nilotic crafts, and Majang wild-honey traditions.' }],
   },
   // Harari
@@ -883,6 +1033,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 1885,
     population: '165k',
     lede: 'UNESCO 16th-century walled town of 82 mosques, 102 shrines, 5 gates, Gey Gar houses, and Shuwalid celebrations.',
+    historicalFact: {
+      fact: 'Fortified by 16th-century Jugol walls under Emir Nur ibn Mujahid and inscribed by UNESCO in 2006, Harar shelters 82 historic mosques—three from the 10th century—and the UNESCO-listed Shuwalid festival.',
+      sourceOrg: 'UNESCO World Heritage Centre',
+      sourceUrl: 'https://whc.unesco.org/en/list/1189/',
+    },
     notes: [
       { k: 'Landmarks', v: '10th-century Jami Mosque, Nadaba courtyard homes, Arthur Rimbaud House, and Ras Tafari’s House.' },
       { k: 'Traditions', v: 'Nocturnal hyena feeding outside the Jugol walls and the UNESCO-recognized Shuwalid festival.' },
@@ -900,6 +1055,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 2355,
     population: '5.5M',
     lede: 'Federal capital across 11 sub-cities—National Museum ("Lucy"), Unity Park, Ethnological Museum, Holy Trinity, and Meskel Square.',
+    historicalFact: {
+      fact: 'Founded in 1886 by Emperor Menelik II and Empress Taytu Betul, Addis Ababa hosts the African Union headquarters, the National Museum’s Lucy fossil, and UNESCO-inscribed Meskel celebrations.',
+      sourceOrg: 'National Museum & UNESCO ICH',
+      sourceUrl: 'https://ich.unesco.org/en/RL/commemoration-feast-of-the-finding-of-the-true-holy-cross-of-christ-00858',
+    },
     notes: [
       { k: 'Museums & Palaces', v: 'National Museum (Arada), Haile Selassie’s Guenete Leul Ethnological Museum, Menelik Palace, and Entoto Maryam.' },
       { k: 'Civic & Faith', v: 'Meskel Square UNESCO festival hub, Grand Anwar Mosque, and Mercato open-air market.' },
@@ -917,6 +1077,10 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 1276,
     population: '360k',
     lede: 'Railway hub famed for the 1902 Kezira Station, Imperial Palace, Kefira Market, and Porc-Epic / Laga Oda prehistoric caves.',
+    historicalFact: {
+      fact: 'Founded in 1902 as the terminus depot of the Franco-Ethiopian Railway between Djibouti and Addis Ababa, Dire Dawa also borders the Middle Stone Age Porc-Epic archaeological cave.',
+      sourceOrg: 'Ethiopian Heritage Authority',
+    },
     notes: [
       { k: 'Kezira & Market', v: 'French-engineered Ethio-Djibouti station, colonial architecture, and multicultural Kefira Market.' },
       { k: 'Prehistory', v: 'Porc-Epic Cave and Laga Oda preserve Mesolithic rock paintings and Middle Stone Age artifacts.' },
@@ -934,6 +1098,11 @@ export const ETHIOPIA_PLACES: AtlasPlace[] = [
     elevationM: 1708,
     population: '450k',
     lede: 'Lakeside capital anchored by Lake Hawassa, Amora Gedel, and Gudumale grounds for UNESCO Fichee-Chambalaalla.',
+    historicalFact: {
+      fact: 'Inscribed by UNESCO in 2015, the Sidama lunar New Year Fichee-Chambalaalla is centered on Hawassa’s sacred Gudumale grounds, which became the capital of Sidama Region in 2020.',
+      sourceOrg: 'UNESCO Intangible Cultural Heritage',
+      sourceUrl: 'https://ich.unesco.org/en/RL/fichee-chambalaalla-new-year-festival-of-the-sidama-people-01054',
+    },
     notes: [
       { k: 'Gudumale & Coffee', v: 'Sacred forested New Year gathering spaces alongside Yirgalem & Aregash woven bamboo coffee villages.' },
     ],

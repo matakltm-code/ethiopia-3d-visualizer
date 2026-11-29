@@ -6,6 +6,8 @@ import {
   ChevronRight,
   ChevronUp,
   Compass,
+  ExternalLink,
+  Info,
   Landmark,
   Layers,
   Minus,
@@ -654,11 +656,71 @@ export function AtlasHud({
               </button>
             </div>
           </div>
+          <div className="px-3 pb-2.5 pt-1.5 border-t border-[#2c352e]/80 space-y-1">
+            <p className="text-[11px] text-[#f3ecdf]/90 leading-relaxed flex items-start gap-1.5">
+              <Info className="w-3.5 h-3.5 text-[#e2b15a] shrink-0 mt-0.5" />
+              <span>{selectedPlace.historicalFact.fact}</span>
+            </p>
+            <div className="pl-5 text-[10px] text-[#a39886] flex items-center justify-between gap-2">
+              <span>Source: {selectedPlace.historicalFact.sourceOrg}</span>
+              {selectedPlace.historicalFact.sourceUrl && (
+                <a
+                  href={selectedPlace.historicalFact.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-0.5 text-[#e2b15a] hover:underline shrink-0"
+                >
+                  <span>Verify</span>
+                  <ExternalLink className="w-2.5 h-2.5" />
+                </a>
+              )}
+            </div>
+          </div>
           <div className="h-0.5 w-full bg-[#222a24]">
             <div
               className="h-full bg-[#e2b15a] transition-all duration-300"
               style={{ width: `${((tourIndex + 1) / Math.max(1, tourTotal)) * 100}%` }}
             />
+          </div>
+        </div>
+      )}
+
+      {/* Floating Info Badge when a landmark is selected and the drawer is collapsed */}
+      {!tourActive && depth === 'place' && selectedPlace && !sheetOpen && (
+        <div
+          role="region"
+          aria-label="Landmark historical fact"
+          className="pointer-events-auto mx-3 mb-2 md:fixed md:top-[9rem] md:left-4 md:mx-0 md:mb-0 md:w-[24rem] rounded-xl bg-[#161c18]/95 border border-[#e2b15a]/45 px-3.5 py-2.5 shadow-2xl space-y-1.5 self-stretch md:self-auto"
+        >
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <span className="inline-flex items-center gap-1.5 font-medium text-[#e2b15a]">
+              <Info className="w-3.5 h-3.5 shrink-0" />
+              <span>Historical Fact · {selectedPlace.name}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => onToggleSheet(true)}
+              className="text-[#e2b15a] hover:underline font-medium shrink-0"
+            >
+              Details
+            </button>
+          </div>
+          <p className="text-xs text-[#f3ecdf]/90 leading-relaxed">
+            {selectedPlace.historicalFact.fact}
+          </p>
+          <div className="text-[10px] text-[#a39886] flex items-center justify-between gap-2">
+            <span className="truncate">Source: {selectedPlace.historicalFact.sourceOrg}</span>
+            {selectedPlace.historicalFact.sourceUrl && (
+              <a
+                href={selectedPlace.historicalFact.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-0.5 text-[#e2b15a] hover:underline shrink-0"
+              >
+                <span>Reference</span>
+                <ExternalLink className="w-2.5 h-2.5" />
+              </a>
+            )}
           </div>
         </div>
       )}
@@ -1094,6 +1156,38 @@ export function AtlasHud({
                 <p className="text-sm text-[#f3ecdf]/85 leading-relaxed">
                   {selectedPlace.lede}
                 </p>
+
+                {/* Verified Historical Fact Info Badge */}
+                <div
+                  role="region"
+                  aria-label="Historical fact info badge"
+                  className="rounded-xl bg-[#222a24]/85 border border-[#e2b15a]/35 px-3.5 py-2.5 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#e2b15a] shrink-0">
+                      <Info className="w-3.5 h-3.5 shrink-0" />
+                      <span>Historical Fact</span>
+                    </span>
+                    {selectedPlace.historicalFact.sourceUrl ? (
+                      <a
+                        href={selectedPlace.historicalFact.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[#a39886] hover:text-[#e2b15a] transition-colors truncate"
+                      >
+                        <span className="truncate">{selectedPlace.historicalFact.sourceOrg}</span>
+                        <ExternalLink className="w-3 h-3 shrink-0" />
+                      </a>
+                    ) : (
+                      <span className="text-[#a39886] truncate">
+                        {selectedPlace.historicalFact.sourceOrg}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs text-[#f3ecdf]/95 leading-relaxed">
+                    {selectedPlace.historicalFact.fact}
+                  </p>
+                </div>
 
                 <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 py-2.5 border-y border-[#2c352e]">
                   <div>

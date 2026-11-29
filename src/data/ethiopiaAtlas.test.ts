@@ -50,6 +50,8 @@ describe('ethiopiaAtlas dataset integrity', () => {
       const zone = await loadZoneById(place.zoneId);
       expect(zone).not.toBeNull();
       expect(place.coords).toHaveLength(2);
+      expect(place.historicalFact.fact.length).toBeGreaterThan(30);
+      expect(place.historicalFact.sourceOrg.length).toBeGreaterThan(3);
     }
 
     expect(GUIDED_TOUR_STOP_IDS.length).toBeGreaterThanOrEqual(6);
