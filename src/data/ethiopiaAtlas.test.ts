@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { searchAtlas } from './atlasSearch';
 import {
   ETHIOPIA_PLACES,
   ETHIOPIA_REGIONS,
-  ETHIOPIA_ZONES,
   GEO_COUNTRY,
   GUIDED_TOUR_STOP_IDS,
   formatArea,
   getPlaceById,
   getRegionById,
-  getZoneById,
-  searchAtlas,
 } from './ethiopiaAtlas';
+import { loadRegionZones, loadZoneById } from './zoneDetails';
 
 describe('ethiopiaAtlas dataset integrity', () => {
   it('loads the national outline and all 15 OCHA administrative divisions', () => {
@@ -25,21 +24,31 @@ describe('ethiopiaAtlas dataset integrity', () => {
     expect(ids.has('ET99')).toBe(true);
   });
 
-  it('links all 112 official OCHA zones to valid parent regions', () => {
-    expect(ETHIOPIA_ZONES.length).toBeGreaterThanOrEqual(100);
-    for (const zone of ETHIOPIA_ZONES) {
-      expect(getRegionById(zone.regionId)).not.toBeNull();
-      expect(zone.polys.length).toBeGreaterThan(0);
-      expect(zone.bbox).toHaveLength(4);
-      expect(zone.areaKm2).toBeGreaterThan(0);
-    }
+  it('lazy-loads per-region OCHA zones and validates all 107 total zones', async () => {
+    const counts = await Promise.all(
+      ETHIOPIA_REGIONS.map(async (region) => {
+        const zones = await loadRegionZones(region.id);
+        expect(zones).toHaveLength(region.zoneCount);
+        for (const zone of zones) {
+          expect(zone.regionId).toBe(region.id);
+          expect(zone.polys.length).toBeGreaterThan(0);
+          expect(zone.bbox).toHaveLength(4);
+          expect(zone.areaKm2).toBeGreaterThan(0);
+        }
+        return zones.length;
+      })
+    );
+
+    const totalZones = counts.reduce((acc, n) => acc + n, 0);
+    expect(totalZones).toBeGreaterThanOrEqual(100);
   });
 
-  it('links every place and guided tour stop to valid regions and zones', () => {
+  it('links every place and guided tour stop to valid regions and lazy-loaded zones', async () => {
     expect(ETHIOPIA_PLACES.length).toBeGreaterThan(20);
     for (const place of ETHIOPIA_PLACES) {
       expect(getRegionById(place.regionId)).not.toBeNull();
-      expect(getZoneById(place.zoneId)).not.toBeNull();
+      const zone = await loadZoneById(place.zoneId);
+      expect(zone).not.toBeNull();
       expect(place.coords).toHaveLength(2);
     }
 

@@ -40,6 +40,12 @@ export default defineConfig(() => {
             if (id.includes('node_modules/three')) {
               return 'three';
             }
+            if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/')) {
+              return 'vendor-react';
+            }
+            if (id.includes('node_modules/lucide-react')) {
+              return 'icons';
+            }
             return undefined;
           },
         },

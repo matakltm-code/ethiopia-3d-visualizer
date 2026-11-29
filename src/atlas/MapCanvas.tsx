@@ -11,8 +11,8 @@ import {
   WATER_FEATURES,
   getPlaceById,
   getRegionById,
-  getZoneById,
 } from '../data/ethiopiaAtlas';
+import { getCachedZoneById, loadRegionZones } from '../data/zoneDetails';
 import { getLandmarkSvgString } from '../components/LandmarkIcon';
 import {
   COUNTRY_BBOX,
@@ -86,6 +86,7 @@ interface RegionRig {
   zoneGroup: THREE.Group;
   zoneRigs: ZoneRig[];
   zonesBuilt: boolean;
+  zonesLoading: boolean;
   zoneReveal: number;
 }
 
@@ -586,6 +587,7 @@ export function MapCanvas({
         zoneGroup,
         zoneRigs: [],
         zonesBuilt: false,
+        zonesLoading: false,
         zoneReveal: 0,
       });
     }
@@ -593,83 +595,101 @@ export function MapCanvas({
     function ensureZonesForRegion(regionId: string): RegionRig | null {
       const rig = regionRigs.get(regionId);
       if (!rig) return null;
-      if (rig.zonesBuilt) return rig;
-      rig.zonesBuilt = true;
+      if (rig.zonesBuilt || rig.zonesLoading) return rig;
 
       const region = getRegionById(regionId);
       if (!region) return rig;
 
-      region.zones.forEach((zone, index) => {
-        const zGeo = createPolysExtrudeGeometry(zone.polys, 0.055);
-        disposableGeos.push(zGeo);
+      rig.zonesLoading = true;
+      void loadRegionZones(regionId)
+        .then((zones) => {
+          rig.zonesLoading = false;
+          if (disposed || rig.zonesBuilt) return;
+          rig.zonesBuilt = true;
 
-        const toneHex = mixHex(
-          region.color,
-          index % 2 === 0 ? '#f3ecdf' : '#1a140c',
-          index % 2 === 0 ? 0.18 : 0.16
-        );
-        const zElevHex = elevationToColorHex(zone.elevationM);
-        const baseColor = new THREE.Color(toneHex);
-        const elevationColor = new THREE.Color(zElevHex);
-        const culturalSideColor = new THREE.Color(shadeHex(toneHex, 0.36));
-        const elevationSideColor = new THREE.Color(shadeHex(zElevHex, 0.36));
-        const dimColor = new THREE.Color('#1a211d');
+          zones.forEach((zone, index) => {
+            const zGeo = createPolysExtrudeGeometry(zone.polys, 0.055);
+            disposableGeos.push(zGeo);
 
-        const topMat = new THREE.MeshStandardMaterial({
-          color: baseColor.clone(),
-          map: grainTex,
-          roughness: 0.78,
-          metalness: 0.04,
-          emissive: baseColor.clone(),
-          emissiveIntensity: 0.05,
+            const toneHex = mixHex(
+              region.color,
+              index % 2 === 0 ? '#f3ecdf' : '#1a140c',
+              index % 2 === 0 ? 0.18 : 0.16
+            );
+            const zElevHex = elevationToColorHex(zone.elevationM);
+            const baseColor = new THREE.Color(toneHex);
+            const elevationColor = new THREE.Color(zElevHex);
+            const culturalSideColor = new THREE.Color(shadeHex(toneHex, 0.36));
+            const elevationSideColor = new THREE.Color(shadeHex(zElevHex, 0.36));
+            const dimColor = new THREE.Color('#1a211d');
+
+            const topMat = new THREE.MeshStandardMaterial({
+              color: baseColor.clone(),
+              map: grainTex,
+              roughness: 0.78,
+              metalness: 0.04,
+              emissive: baseColor.clone(),
+              emissiveIntensity: 0.05,
+            });
+            const sideMat = new THREE.MeshStandardMaterial({
+              color: culturalSideColor.clone(),
+              roughness: 0.9,
+              metalness: 0.02,
+            });
+            disposableMats.push(topMat, sideMat);
+
+            const mesh = new THREE.Mesh(zGeo, [topMat, sideMat]);
+            mesh.castShadow = false;
+            mesh.receiveShadow = !isSoftwareGl;
+            mesh.userData = {
+              kind: 'zone',
+              regionId: region.id,
+              zoneId: zone.id,
+              name: zone.displayName,
+              areaKm2: zone.areaKm2,
+            };
+
+            const zBorderGeo = createPolysOutlineGeometry(zone.polys, 0.058);
+            disposableGeos.push(zBorderGeo);
+            const borderMat = new THREE.LineBasicMaterial({
+              color: 0xe2b15a,
+              transparent: true,
+              opacity: 0.32,
+            });
+            disposableMats.push(borderMat);
+            const borderLine = new THREE.LineSegments(zBorderGeo, borderMat);
+
+            rig.zoneGroup.add(mesh, borderLine);
+            rig.zoneRigs.push({
+              id: zone.id,
+              regionId: region.id,
+              name: zone.displayName,
+              areaKm2: zone.areaKm2,
+              index,
+              mesh,
+              topMat,
+              sideMat,
+              borderLine,
+              borderMat,
+              baseColor,
+              elevationColor,
+              culturalSideColor,
+              elevationSideColor,
+              dimColor,
+            });
+          });
+
+          if (
+            propsRef.current.depth === 'territory' &&
+            propsRef.current.selectedTerritoryId?.startsWith(regionId)
+          ) {
+            computeDesiredCamera(false);
+          }
+          requestRender();
+        })
+        .catch(() => {
+          rig.zonesLoading = false;
         });
-        const sideMat = new THREE.MeshStandardMaterial({
-          color: culturalSideColor.clone(),
-          roughness: 0.9,
-          metalness: 0.02,
-        });
-        disposableMats.push(topMat, sideMat);
-
-        const mesh = new THREE.Mesh(zGeo, [topMat, sideMat]);
-        mesh.castShadow = false;
-        mesh.receiveShadow = !isSoftwareGl;
-        mesh.userData = {
-          kind: 'zone',
-          regionId: region.id,
-          zoneId: zone.id,
-          name: zone.displayName,
-          areaKm2: zone.areaKm2,
-        };
-
-        const zBorderGeo = createPolysOutlineGeometry(zone.polys, 0.058);
-        disposableGeos.push(zBorderGeo);
-        const borderMat = new THREE.LineBasicMaterial({
-          color: 0xe2b15a,
-          transparent: true,
-          opacity: 0.32,
-        });
-        disposableMats.push(borderMat);
-        const borderLine = new THREE.LineSegments(zBorderGeo, borderMat);
-
-        rig.zoneGroup.add(mesh, borderLine);
-        rig.zoneRigs.push({
-          id: zone.id,
-          regionId: region.id,
-          name: zone.displayName,
-          areaKm2: zone.areaKm2,
-          index,
-          mesh,
-          topMat,
-          sideMat,
-          borderLine,
-          borderMat,
-          baseColor,
-          elevationColor,
-          culturalSideColor,
-          elevationSideColor,
-          dimColor,
-        });
-      });
 
       return rig;
     }
@@ -747,8 +767,8 @@ export function MapCanvas({
           desiredTarget.z + radius * 0.86
         );
       } else if (d === 'territory' && tId) {
-        const zone = getZoneById(tId);
-        const region = zone ? getRegionById(zone.regionId) : null;
+        const zone = getCachedZoneById(tId);
+        const region = getRegionById(zone ? zone.regionId : tId.slice(0, 4));
         if (zone && region) {
           const topY = region.extrudeHeight * yScale + 0.13;
           const pos = lonLatToWorld(zone.center[0], zone.center[1], topY);

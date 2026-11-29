@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
@@ -34,9 +34,12 @@ import {
   ETHIOPIA_REGIONS,
   formatArea,
   getPlaceById,
-  searchAtlas,
 } from '../data/ethiopiaAtlas';
 import { LandmarkIcon } from './LandmarkIcon';
+
+const SearchModal = lazy(() =>
+  import('./SearchModal').then((m) => ({ default: m.SearchModal }))
+);
 
 const FEATURED_HIGHLIGHT_IDS = [
   'axum',
@@ -53,6 +56,8 @@ const FEATURED_HIGHLIGHT_IDS = [
 export interface AtlasHudProps {
   depth: AtlasDepth;
   selectedRegion: AtlasRegion | null;
+  selectedRegionZones: AtlasZone[];
+  zonesLoading: boolean;
   selectedZone: AtlasZone | null;
   selectedPlace: AtlasPlace | null;
   reliefBoost: boolean;
@@ -81,6 +86,7 @@ export interface AtlasHudProps {
   onBack: () => void;
   onSelectCountry: () => void;
   onSelectRegion: (regionId: string) => void;
+  onPrefetchRegion?: (regionId: string) => void;
   onSelectZone: (regionId: string, zoneId: string) => void;
   onSelectPlace: (regionId: string, placeId: string) => void;
   onSetDepth: (depth: AtlasDepth) => void;
@@ -89,6 +95,8 @@ export interface AtlasHudProps {
 export function AtlasHud({
   depth,
   selectedRegion,
+  selectedRegionZones,
+  zonesLoading,
   selectedZone,
   selectedPlace,
   reliefBoost,
@@ -117,18 +125,16 @@ export function AtlasHud({
   onBack,
   onSelectCountry,
   onSelectRegion,
+  onPrefetchRegion,
   onSelectZone,
   onSelectPlace,
   onSetDepth,
 }: AtlasHudProps) {
   const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState('');
   const [copiedShare, setCopiedShare] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const holdTimerRef = useRef<number | null>(null);
 
-  const filteredResults = useMemo(() => searchAtlas(query), [query]);
   const featuredHighlights = useMemo(
     () =>
       FEATURED_HIGHLIGHT_IDS.map((id) => getPlaceById(id)).filter(
@@ -136,11 +142,6 @@ export function AtlasHud({
       ),
     []
   );
-
-  const closeSearch = () => {
-    setSearchOpen(false);
-    setQuery('');
-  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -164,7 +165,6 @@ export function AtlasHud({
       } else if (e.key === 'Escape') {
         if (searchOpen) {
           setSearchOpen(false);
-          setQuery('');
         } else if (tourActive) {
           onToggleTour();
         } else if (depth !== 'country') {
@@ -217,19 +217,13 @@ export function AtlasHud({
     }
   };
 
-  useEffect(() => {
-    if (!searchOpen) return;
-    const id = window.setTimeout(() => searchInputRef.current?.focus(), 40);
-    return () => window.clearTimeout(id);
-  }, [searchOpen]);
-
   const depthSteps: { key: AtlasDepth; label: string; enabled: boolean }[] = [
     { key: 'country', label: 'Country', enabled: true },
     { key: 'region', label: 'Region', enabled: Boolean(selectedRegion) },
     {
       key: 'territory',
       label: 'Territory',
-      enabled: Boolean(selectedRegion && (selectedZone || selectedRegion.zones.length > 0)),
+      enabled: Boolean(selectedRegion && (selectedZone || selectedRegion.zoneCount > 0)),
     },
     {
       key: 'place',
@@ -818,6 +812,8 @@ export function AtlasHud({
                       <button
                         key={region.id}
                         type="button"
+                        onMouseEnter={() => onPrefetchRegion?.(region.id)}
+                        onFocus={() => onPrefetchRegion?.(region.id)}
                         onClick={() => onSelectRegion(region.id)}
                         className="min-h-[40px] px-2.5 rounded-lg bg-[#222a24] border border-[#2c352e] hover:border-[#e2b15a]/80 text-xs font-medium text-[#f3ecdf] flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors"
                       >
@@ -997,28 +993,35 @@ export function AtlasHud({
                   </div>
                 )}
 
-                {selectedRegion.zones.length > 0 && (
+                {selectedRegion.zoneCount > 0 && (
                   <div>
                     <div className="text-[11px] uppercase tracking-wider text-[#a39886] mb-1.5">
-                      Zones & Territories ({selectedRegion.zones.length})
+                      Zones & Territories ({selectedRegion.zoneCount})
                     </div>
-                    <div className="divide-y divide-[#2c352e]/70">
-                      {selectedRegion.zones.map((z) => (
-                        <button
-                          key={z.id}
-                          type="button"
-                          onClick={() => onSelectZone(selectedRegion.id, z.id)}
-                          className="w-full min-h-[44px] py-2 text-left flex items-center justify-between gap-2 group"
-                        >
-                          <span className="text-sm font-medium text-[#f3ecdf] group-hover:text-[#e2b15a] transition-colors truncate">
-                            {z.displayName}
-                          </span>
-                          <span className="text-xs text-[#a39886] tabular-nums shrink-0">
-                            {formatArea(z.areaKm2)}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
+                    {zonesLoading && selectedRegionZones.length === 0 ? (
+                      <div className="space-y-2 py-2">
+                        <div className="h-9 rounded-lg bg-[#222a24]/70 animate-pulse" />
+                        <div className="h-9 rounded-lg bg-[#222a24]/50 animate-pulse" />
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-[#2c352e]/70">
+                        {selectedRegionZones.map((z) => (
+                          <button
+                            key={z.id}
+                            type="button"
+                            onClick={() => onSelectZone(selectedRegion.id, z.id)}
+                            className="w-full min-h-[44px] py-2 text-left flex items-center justify-between gap-2 group"
+                          >
+                            <span className="text-sm font-medium text-[#f3ecdf] group-hover:text-[#e2b15a] transition-colors truncate">
+                              {z.displayName}
+                            </span>
+                            <span className="text-xs text-[#a39886] tabular-nums shrink-0">
+                              {formatArea(z.areaKm2)}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </>
@@ -1185,93 +1188,16 @@ export function AtlasHud({
         )}
       </aside>
 
-      {/* Search Modal */}
+      {/* Lazy Search Modal */}
       {searchOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Search Ethiopia regions, zones, and landmarks"
-          className="pointer-events-auto fixed inset-0 z-30 bg-[#0c100e]/85 flex items-start justify-center p-4 pt-16 md:pt-24"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) closeSearch();
-          }}
-        >
-          <div className="w-full max-w-lg rounded-2xl bg-[#161c18] border border-[#2c352e] shadow-2xl overflow-hidden">
-            <div className="flex items-center gap-2 px-3.5 py-2.5 border-b border-[#2c352e]">
-              <Search className="w-4 h-4 text-[#a39886] shrink-0" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Lalibela, Axum, Kaffa, Irreecha, Borena..."
-                className="w-full min-h-[40px] bg-transparent text-sm text-[#f3ecdf] placeholder:text-[#a39886] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={closeSearch}
-                aria-label="Close search"
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#a39886] hover:text-[#f3ecdf]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="max-h-[60dvh] overflow-y-auto divide-y divide-[#2c352e]/60">
-              {filteredResults.length === 0 ? (
-                <div className="p-6 text-center text-sm text-[#a39886]">
-                  No matching regions, zones, or landmarks.
-                </div>
-              ) : (
-                filteredResults.map((item) => {
-                  const placeObj = item.placeId ? getPlaceById(item.placeId) : null;
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => {
-                        if (item.placeId) {
-                          onSelectPlace(item.regionId, item.placeId);
-                        } else if (item.zoneId) {
-                          onSelectZone(item.regionId, item.zoneId);
-                        } else {
-                          onSelectRegion(item.regionId);
-                        }
-                        closeSearch();
-                      }}
-                      className="w-full min-h-[48px] px-4 py-2.5 text-left flex items-center justify-between gap-3 hover:bg-[#222a24] transition-colors"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        {placeObj ? (
-                          <LandmarkIcon
-                            symbol={placeObj.symbol}
-                            className="w-4 h-4 text-[#e2b15a] shrink-0"
-                          />
-                        ) : (
-                          <span
-                            className="w-2.5 h-2.5 rounded-sm shrink-0"
-                            style={{ backgroundColor: item.color }}
-                          />
-                        )}
-                        <div className="min-w-0">
-                          <div className="text-sm font-medium text-[#f3ecdf] truncate">
-                            {item.title}
-                          </div>
-                          <div className="text-xs text-[#a39886] truncate tabular-nums">
-                            {item.subtitle}
-                          </div>
-                        </div>
-                      </div>
-                      <span className="text-[11px] uppercase tracking-wider text-[#e2b15a] shrink-0">
-                        {item.kind}
-                      </span>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </div>
+        <Suspense fallback={null}>
+          <SearchModal
+            onClose={() => setSearchOpen(false)}
+            onSelectRegion={onSelectRegion}
+            onSelectZone={onSelectZone}
+            onSelectPlace={onSelectPlace}
+          />
+        </Suspense>
       )}
     </div>
   );

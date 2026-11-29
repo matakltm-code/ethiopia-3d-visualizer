@@ -213,7 +213,7 @@ export function elevationToColorHex(elevationM: number): string {
 }
 
 export function createCartographicGrainTexture(): THREE.CanvasTexture {
-  const size = 256;
+  const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -231,7 +231,7 @@ export function createCartographicGrainTexture(): THREE.CanvasTexture {
       ctx.stroke();
     }
 
-    for (let i = 0; i < 1600; i++) {
+    for (let i = 0; i < 600; i++) {
       const x = (i * 73) % size;
       const y = (i * 137) % size;
       const alpha = (i % 5) * 0.011;

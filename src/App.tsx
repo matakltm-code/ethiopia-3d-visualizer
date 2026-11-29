@@ -3,11 +3,12 @@ import type { CameraActionKind, CameraCommand, MapColorMode } from './atlas/MapC
 import { AtlasHud } from './components/AtlasHud';
 import {
   AtlasDepth,
+  AtlasZone,
   GUIDED_TOUR_STOP_IDS,
   getPlaceById,
   getRegionById,
-  getZoneById,
 } from './data/ethiopiaAtlas';
+import { getCachedZoneById, loadRegionZones } from './data/zoneDetails';
 
 const MapCanvas = lazy(() =>
   import('./atlas/MapCanvas').then((m) => ({ default: m.MapCanvas }))
@@ -50,12 +51,12 @@ function readInitialUrlState(): InitialUrlState {
 
   const zoneParam = params.get('zone');
   if (zoneParam) {
-    const zone = getZoneById(zoneParam);
-    if (zone) {
+    const region = getRegionById(zoneParam.slice(0, 4));
+    if (region) {
       return {
         depth: 'territory',
-        regionId: zone.regionId,
-        zoneId: zone.id,
+        regionId: region.id,
+        zoneId: zoneParam,
         placeId: null,
         mapMode,
       };
@@ -98,6 +99,7 @@ export default function App() {
   const [bearingDeg, setBearingDeg] = useState(0);
   const [resetSignal, setResetSignal] = useState(0);
   const [sceneReady, setSceneReady] = useState(false);
+  const [loadedZonesByRegion, setLoadedZonesByRegion] = useState<Record<string, AtlasZone[]>>({});
   const [sheetOpen, setSheetOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.innerWidth >= 960 || initialUrl.depth !== 'country';
@@ -116,12 +118,47 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [sceneReady]);
 
+  // Lazy-load detailed zone boundaries & narratives only for the selected region
+  useEffect(() => {
+    if (!selectedRegionId || loadedZonesByRegion[selectedRegionId]) return;
+    let cancelled = false;
+    void loadRegionZones(selectedRegionId)
+      .then((zones) => {
+        if (cancelled) return;
+        setLoadedZonesByRegion((prev) =>
+          prev[selectedRegionId] ? prev : { ...prev, [selectedRegionId]: zones }
+        );
+      })
+      .catch(() => {
+        // Keep graceful empty state if chunk fails offline
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadedZonesByRegion, selectedRegionId]);
+
   const selectedRegion = useMemo(() => getRegionById(selectedRegionId), [selectedRegionId]);
+
+  const selectedRegionZones = useMemo(
+    () => (selectedRegionId ? loadedZonesByRegion[selectedRegionId] ?? [] : []),
+    [loadedZonesByRegion, selectedRegionId]
+  );
+
+  const zonesLoading = Boolean(
+    selectedRegion && selectedRegion.zoneCount > 0 && !loadedZonesByRegion[selectedRegion.id]
+  );
 
   const selectedZone = useMemo(() => {
     if (!selectedRegion) return null;
-    return getZoneById(selectedZoneId) ?? selectedRegion.zones[0] ?? null;
-  }, [selectedRegion, selectedZoneId]);
+    if (selectedZoneId) {
+      return (
+        selectedRegionZones.find((z) => z.id === selectedZoneId) ??
+        getCachedZoneById(selectedZoneId) ??
+        null
+      );
+    }
+    return selectedRegionZones[0] ?? null;
+  }, [selectedRegion, selectedRegionZones, selectedZoneId]);
 
   const selectedPlace = useMemo(() => {
     if (!selectedRegion) return null;
@@ -335,11 +372,25 @@ export default function App() {
         setSelectedPlaceId(null);
         setDepth('region');
       } else if (nextDepth === 'territory') {
-        const zId = selectedZoneId ?? selectedRegion.zones[0]?.id ?? null;
-        if (!zId) return;
-        setSelectedZoneId(zId);
-        setSelectedPlaceId(null);
-        setDepth('territory');
+        if (selectedRegion.zoneCount === 0) return;
+        const zId = selectedZoneId ?? selectedRegionZones[0]?.id ?? null;
+        if (zId) {
+          setSelectedZoneId(zId);
+          setSelectedPlaceId(null);
+          setDepth('territory');
+        } else {
+          void loadRegionZones(selectedRegion.id)
+            .then((zones) => {
+              setLoadedZonesByRegion((prev) =>
+                prev[selectedRegion.id] ? prev : { ...prev, [selectedRegion.id]: zones }
+              );
+              if (!zones[0]) return;
+              setSelectedZoneId(zones[0].id);
+              setSelectedPlaceId(null);
+              setDepth('territory');
+            })
+            .catch(() => {});
+        }
       } else if (nextDepth === 'place') {
         const p = getPlaceById(selectedPlaceId) ?? selectedRegion.places[0] ?? null;
         if (!p) return;
@@ -349,7 +400,21 @@ export default function App() {
       }
       setSheetOpen(true);
     },
-    [handleSelectCountry, selectedPlaceId, selectedRegion, selectedZoneId]
+    [handleSelectCountry, selectedPlaceId, selectedRegion, selectedRegionZones, selectedZoneId]
+  );
+
+  const handlePrefetchRegion = useCallback(
+    (regionId: string) => {
+      if (loadedZonesByRegion[regionId]) return;
+      void loadRegionZones(regionId)
+        .then((zones) => {
+          setLoadedZonesByRegion((prev) =>
+            prev[regionId] ? prev : { ...prev, [regionId]: zones }
+          );
+        })
+        .catch(() => {});
+    },
+    [loadedZonesByRegion]
   );
 
   const handleResetView = useCallback(() => {
@@ -406,6 +471,8 @@ export default function App() {
       <AtlasHud
         depth={depth}
         selectedRegion={selectedRegion}
+        selectedRegionZones={selectedRegionZones}
+        zonesLoading={zonesLoading}
         selectedZone={selectedZone}
         selectedPlace={selectedPlace}
         reliefBoost={reliefBoost}
@@ -434,6 +501,7 @@ export default function App() {
         onBack={handleBack}
         onSelectCountry={handleSelectCountry}
         onSelectRegion={handleSelectRegion}
+        onPrefetchRegion={handlePrefetchRegion}
         onSelectZone={handleSelectZone}
         onSelectPlace={handleSelectPlace}
         onSetDepth={handleSetDepth}
