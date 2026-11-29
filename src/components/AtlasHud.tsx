@@ -8,9 +8,14 @@ import {
   Compass,
   Landmark,
   Layers,
+  Minus,
   Mountain,
+  Orbit,
   Pause,
   Play,
+  Plus,
+  RotateCcw,
+  RotateCw,
   Route,
   Search,
   Share2,
@@ -19,7 +24,7 @@ import {
   Square,
   X,
 } from 'lucide-react';
-import type { MapColorMode } from '../atlas/MapCanvas';
+import type { CameraActionKind, MapColorMode } from '../atlas/MapCanvas';
 import {
   AtlasDepth,
   AtlasPlace,
@@ -54,6 +59,8 @@ export interface AtlasHudProps {
   showRift: boolean;
   showLandmarks: boolean;
   mapMode: MapColorMode;
+  autoOrbit: boolean;
+  isTopDown: boolean;
   tourActive: boolean;
   tourPaused: boolean;
   tourIndex: number;
@@ -65,6 +72,8 @@ export interface AtlasHudProps {
   onToggleRift: () => void;
   onToggleLandmarks: () => void;
   onToggleMapMode: () => void;
+  onToggleAutoOrbit: () => void;
+  onCameraAction: (kind: CameraActionKind) => void;
   onToggleTour: () => void;
   onTourTogglePause: () => void;
   onTourStep: (delta: -1 | 1) => void;
@@ -86,6 +95,8 @@ export function AtlasHud({
   showRift,
   showLandmarks,
   mapMode,
+  autoOrbit,
+  isTopDown,
   tourActive,
   tourPaused,
   tourIndex,
@@ -97,6 +108,8 @@ export function AtlasHud({
   onToggleRift,
   onToggleLandmarks,
   onToggleMapMode,
+  onToggleAutoOrbit,
+  onCameraAction,
   onToggleTour,
   onTourTogglePause,
   onTourStep,
@@ -113,6 +126,7 @@ export function AtlasHud({
   const [copiedShare, setCopiedShare] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const holdTimerRef = useRef<number | null>(null);
 
   const filteredResults = useMemo(() => searchAtlas(query), [query]);
   const featuredHighlights = useMemo(
@@ -131,9 +145,22 @@ export function AtlasHud({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = document.activeElement?.tagName;
-      if (e.key === '/' && !searchOpen && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA';
+      if (e.key === '/' && !searchOpen && !isTyping) {
         e.preventDefault();
         setSearchOpen(true);
+      } else if (!searchOpen && !isTyping && (e.key === '+' || e.key === '=')) {
+        e.preventDefault();
+        onCameraAction('zoom-in');
+      } else if (!searchOpen && !isTyping && (e.key === '-' || e.key === '_')) {
+        e.preventDefault();
+        onCameraAction('zoom-out');
+      } else if (!searchOpen && !isTyping && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        onCameraAction('rotate-left');
+      } else if (!searchOpen && !isTyping && e.key === 'ArrowRight') {
+        e.preventDefault();
+        onCameraAction('rotate-right');
       } else if (e.key === 'Escape') {
         if (searchOpen) {
           setSearchOpen(false);
@@ -147,12 +174,30 @@ export function AtlasHud({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [depth, onBack, onToggleTour, searchOpen, tourActive]);
+  }, [depth, onBack, onCameraAction, onToggleTour, searchOpen, tourActive]);
+
+  const stopHoldAction = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearInterval(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  };
+
+  const startHoldAction = (kind: CameraActionKind) => {
+    stopHoldAction();
+    onCameraAction(kind);
+    holdTimerRef.current = window.setInterval(() => {
+      onCameraAction(kind);
+    }, 200);
+  };
 
   useEffect(() => {
     return () => {
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
+      }
+      if (holdTimerRef.current !== null) {
+        window.clearInterval(holdTimerRef.current);
       }
     };
   }, []);
@@ -435,6 +480,132 @@ export function AtlasHud({
           <span className="text-[#f3ecdf]/90 font-medium whitespace-nowrap">4,550m</span>
         </div>
       )}
+
+      {/* Thumb-Zone Floating Camera Controls (Zoom, Rotate, 360° Orbit, 2D/3D Tilt) */}
+      <div
+        aria-label="3D camera controls"
+        className={`pointer-events-auto fixed right-2.5 bottom-[5.25rem] md:right-5 md:bottom-6 z-10 flex flex-col gap-2 transition-opacity duration-150 ${
+          sheetOpen ? 'opacity-0 pointer-events-none md:opacity-100 md:pointer-events-auto' : 'opacity-100'
+        }`}
+      >
+        <div className="rounded-xl bg-[#161c18]/92 border border-[#2c352e] shadow-2xl overflow-hidden divide-y divide-[#2c352e]/80">
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              if (e.button !== 0 && e.pointerType === 'mouse') return;
+              startHoldAction('zoom-in');
+            }}
+            onPointerUp={stopHoldAction}
+            onPointerLeave={stopHoldAction}
+            onPointerCancel={stopHoldAction}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onCameraAction('zoom-in');
+              }
+            }}
+            title="Zoom in (+)"
+            aria-label="Zoom in"
+            className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-[#f3ecdf] hover:text-[#e2b15a] active:bg-[#222a24] transition-colors select-none"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              if (e.button !== 0 && e.pointerType === 'mouse') return;
+              startHoldAction('zoom-out');
+            }}
+            onPointerUp={stopHoldAction}
+            onPointerLeave={stopHoldAction}
+            onPointerCancel={stopHoldAction}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onCameraAction('zoom-out');
+              }
+            }}
+            title="Zoom out (-)"
+            aria-label="Zoom out"
+            className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-[#f3ecdf] hover:text-[#e2b15a] active:bg-[#222a24] transition-colors select-none"
+          >
+            <Minus className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              if (e.button !== 0 && e.pointerType === 'mouse') return;
+              startHoldAction('rotate-left');
+            }}
+            onPointerUp={stopHoldAction}
+            onPointerLeave={stopHoldAction}
+            onPointerCancel={stopHoldAction}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onCameraAction('rotate-left');
+              }
+            }}
+            title="Orbit rotate left (Left Arrow)"
+            aria-label="Rotate map left"
+            className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-[#f3ecdf] hover:text-[#e2b15a] active:bg-[#222a24] transition-colors select-none"
+          >
+            <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          </button>
+          <button
+            type="button"
+            onPointerDown={(e) => {
+              if (e.button !== 0 && e.pointerType === 'mouse') return;
+              startHoldAction('rotate-right');
+            }}
+            onPointerUp={stopHoldAction}
+            onPointerLeave={stopHoldAction}
+            onPointerCancel={stopHoldAction}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onCameraAction('rotate-right');
+              }
+            }}
+            title="Orbit rotate right (Right Arrow)"
+            aria-label="Rotate map right"
+            className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-[#f3ecdf] hover:text-[#e2b15a] active:bg-[#222a24] transition-colors select-none"
+          >
+            <RotateCw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          </button>
+        </div>
+
+        <div className="rounded-xl bg-[#161c18]/92 border border-[#2c352e] shadow-2xl overflow-hidden divide-y divide-[#2c352e]/80">
+          <button
+            type="button"
+            onClick={onToggleAutoOrbit}
+            aria-pressed={autoOrbit}
+            title={autoOrbit ? 'Stop 360° orbit spin' : 'Spin Ethiopia 360° continuously'}
+            aria-label={autoOrbit ? 'Stop 360 degree orbit' : 'Start 360 degree orbit'}
+            className={`w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center transition-colors ${
+              autoOrbit
+                ? 'bg-[#222a24] text-[#e2b15a]'
+                : 'text-[#a39886] hover:text-[#f3ecdf] active:bg-[#222a24]'
+            }`}
+          >
+            <Orbit className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onCameraAction('toggle-tilt')}
+            aria-pressed={isTopDown}
+            title={isTopDown ? 'Tilt to 3D terrain angle' : 'Flatten to top-down 2D view'}
+            aria-label={isTopDown ? 'Switch to 3D tilt view' : 'Switch to top-down 2D view'}
+            className={`w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-[11px] font-semibold tracking-tight tabular-nums transition-colors ${
+              isTopDown
+                ? 'bg-[#222a24] text-[#e2b15a]'
+                : 'text-[#f3ecdf] hover:text-[#e2b15a] active:bg-[#222a24]'
+            }`}
+          >
+            {isTopDown ? '3D' : '2D'}
+          </button>
+        </div>
+      </div>
 
       {/* Guided Tour Playback Control Strip (compact floating pill-free bar) */}
       {tourActive && selectedPlace && (

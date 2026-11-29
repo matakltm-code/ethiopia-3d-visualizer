@@ -31,6 +31,18 @@ import {
 
 export type MapColorMode = 'regions' | 'elevation';
 
+export type CameraActionKind =
+  | 'zoom-in'
+  | 'zoom-out'
+  | 'rotate-left'
+  | 'rotate-right'
+  | 'toggle-tilt';
+
+export interface CameraCommand {
+  kind: CameraActionKind;
+  seq: number;
+}
+
 export interface MapCanvasProps {
   depth: AtlasDepth;
   selectedRegionId: string | null;
@@ -40,6 +52,8 @@ export interface MapCanvasProps {
   showRift: boolean;
   showLandmarks: boolean;
   mapMode: MapColorMode;
+  autoOrbit: boolean;
+  cameraCommand: CameraCommand | null;
   tourActive: boolean;
   resetSignal: number;
   onSelectRegion: (regionId: string) => void;
@@ -47,6 +61,7 @@ export interface MapCanvasProps {
   onSelectPlace: (regionId: string, placeId: string) => void;
   onHoverInfo?: (label: string | null) => void;
   onBearingChange?: (deg: number) => void;
+  onViewModeChange?: (isTopDown: boolean) => void;
   onReady?: () => void;
 }
 
@@ -133,6 +148,8 @@ export function MapCanvas({
   showRift,
   showLandmarks,
   mapMode,
+  autoOrbit,
+  cameraCommand,
   tourActive,
   resetSignal,
   onSelectRegion,
@@ -140,6 +157,7 @@ export function MapCanvas({
   onSelectPlace,
   onHoverInfo,
   onBearingChange,
+  onViewModeChange,
   onReady,
 }: MapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -156,18 +174,22 @@ export function MapCanvas({
     showRift,
     showLandmarks,
     mapMode,
+    autoOrbit,
     tourActive,
     onSelectRegion,
     onSelectTerritory,
     onSelectPlace,
     onHoverInfo,
     onBearingChange,
+    onViewModeChange,
     onReady,
   });
 
   const triggerFlyRef = useRef<((signal: number) => void) | null>(null);
+  const triggerCameraActionRef = useRef<((cmd: CameraCommand) => void) | null>(null);
   const requestRenderRef = useRef<(() => void) | null>(null);
   const prevCamKeyRef = useRef<string>('');
+  const prevCmdSeqRef = useRef<number>(-1);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -254,6 +276,7 @@ export function MapCanvas({
     controls.maxDistance = 85;
     controls.minPolarAngle = 0.14;
     controls.maxPolarAngle = Math.PI * 0.44;
+    controls.autoRotateSpeed = 1.35;
     controls.screenSpacePanning = false;
     controls.touches = {
       ONE: THREE.TOUCH.ROTATE,
@@ -783,12 +806,51 @@ export function MapCanvas({
       }
     }
 
+    const camSpherical = new THREE.Spherical();
+    const camOffsetTemp = new THREE.Vector3();
+
     computeDesiredCamera(true);
     triggerFlyRef.current = (_signal: number) => {
       if (propsRef.current.selectedRegionId) {
         ensureZonesForRegion(propsRef.current.selectedRegionId);
       }
       computeDesiredCamera(false);
+      requestRender();
+    };
+    triggerCameraActionRef.current = (cmd: CameraCommand) => {
+      const baseTarget = isFlying ? desiredTarget : controls.target;
+      const basePos = isFlying ? desiredCamPos : camera.position;
+      camOffsetTemp.copy(basePos).sub(baseTarget);
+      camSpherical.setFromVector3(camOffsetTemp);
+
+      if (cmd.kind === 'zoom-in') {
+        camSpherical.radius = THREE.MathUtils.clamp(
+          camSpherical.radius * 0.78,
+          controls.minDistance,
+          controls.maxDistance
+        );
+      } else if (cmd.kind === 'zoom-out') {
+        camSpherical.radius = THREE.MathUtils.clamp(
+          camSpherical.radius * 1.28,
+          controls.minDistance,
+          controls.maxDistance
+        );
+      } else if (cmd.kind === 'rotate-left') {
+        camSpherical.theta -= Math.PI / 4;
+      } else if (cmd.kind === 'rotate-right') {
+        camSpherical.theta += Math.PI / 4;
+      } else if (cmd.kind === 'toggle-tilt') {
+        camSpherical.phi = camSpherical.phi < 0.34 ? 0.82 : 0.16;
+      }
+
+      camSpherical.phi = THREE.MathUtils.clamp(
+        camSpherical.phi,
+        controls.minPolarAngle,
+        controls.maxPolarAngle
+      );
+      desiredTarget.copy(baseTarget);
+      desiredCamPos.setFromSpherical(camSpherical).add(desiredTarget);
+      isFlying = true;
       requestRender();
     };
     requestRenderRef.current = requestRender;
@@ -905,6 +967,7 @@ export function MapCanvas({
     let readyFired = false;
     let lastTime = performance.now();
     let lastBearing = 999;
+    let lastTopDown: boolean | null = null;
     let needsRender = true;
     const camOffsetVec = new THREE.Vector3();
     const reducedMotion =
@@ -1135,14 +1198,26 @@ export function MapCanvas({
         beaconMesh.visible = false;
       }
 
+      controls.autoRotate =
+        propsRef.current.autoOrbit &&
+        !isTour &&
+        !isFlying &&
+        !reducedMotion &&
+        !isSoftwareGl;
       const controlsMoved = controls.update();
-      if (controlsMoved) stillAnimating = true;
+      if (controlsMoved || controls.autoRotate) stillAnimating = true;
 
       camOffsetVec.copy(camera.position).sub(controls.target);
       const bearingDeg = Math.round(THREE.MathUtils.radToDeg(Math.atan2(camOffsetVec.x, camOffsetVec.z)));
       if (bearingDeg !== lastBearing) {
         lastBearing = bearingDeg;
         propsRef.current.onBearingChange?.(bearingDeg);
+      }
+      const horizDist = Math.hypot(camOffsetVec.x, camOffsetVec.z);
+      const isTopDown = Math.atan2(horizDist, Math.max(0.001, camOffsetVec.y)) < 0.34;
+      if (isTopDown !== lastTopDown) {
+        lastTopDown = isTopDown;
+        propsRef.current.onViewModeChange?.(isTopDown);
       }
 
       if (needsRender || stillAnimating) {
@@ -1381,18 +1456,23 @@ export function MapCanvas({
       showRift,
       showLandmarks,
       mapMode,
+      autoOrbit,
       tourActive,
       onSelectRegion,
       onSelectTerritory,
       onSelectPlace,
       onHoverInfo,
       onBearingChange,
+      onViewModeChange,
       onReady,
     };
     const camKey = `${depth}|${selectedRegionId ?? ''}|${selectedTerritoryId ?? ''}|${selectedPlaceId ?? ''}|${tourActive}|${resetSignal}`;
     if (camKey !== prevCamKeyRef.current) {
       prevCamKeyRef.current = camKey;
       triggerFlyRef.current?.(resetSignal);
+    } else if (cameraCommand && cameraCommand.seq !== prevCmdSeqRef.current) {
+      prevCmdSeqRef.current = cameraCommand.seq;
+      triggerCameraActionRef.current?.(cameraCommand);
     } else {
       requestRenderRef.current?.();
     }
@@ -1405,6 +1485,8 @@ export function MapCanvas({
     showRift,
     showLandmarks,
     mapMode,
+    autoOrbit,
+    cameraCommand,
     tourActive,
     resetSignal,
     onSelectRegion,
@@ -1412,6 +1494,7 @@ export function MapCanvas({
     onSelectPlace,
     onHoverInfo,
     onBearingChange,
+    onViewModeChange,
     onReady,
   ]);
 

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
-import type { MapColorMode } from './atlas/MapCanvas';
+import type { CameraActionKind, CameraCommand, MapColorMode } from './atlas/MapCanvas';
 import { AtlasHud } from './components/AtlasHud';
 import {
   AtlasDepth,
@@ -89,6 +89,9 @@ export default function App() {
   const [showRift, setShowRift] = useState(true);
   const [showLandmarks, setShowLandmarks] = useState(true);
   const [mapMode, setMapMode] = useState<MapColorMode>(initialUrl.mapMode);
+  const [autoOrbit, setAutoOrbit] = useState(false);
+  const [isTopDown, setIsTopDown] = useState(false);
+  const [cameraCommand, setCameraCommand] = useState<CameraCommand | null>(null);
   const [tourActive, setTourActive] = useState(false);
   const [tourPaused, setTourPaused] = useState(false);
   const [tourIndex, setTourIndex] = useState(0);
@@ -350,6 +353,7 @@ export default function App() {
   );
 
   const handleResetView = useCallback(() => {
+    setAutoOrbit(false);
     setResetSignal((s) => s + 1);
   }, []);
 
@@ -359,6 +363,19 @@ export default function App() {
 
   const handleToggleMapMode = useCallback(() => {
     setMapMode((prev) => (prev === 'regions' ? 'elevation' : 'regions'));
+  }, []);
+
+  const handleToggleAutoOrbit = useCallback(() => {
+    setTourActive(false);
+    setTourPaused(false);
+    setAutoOrbit((prev) => !prev);
+  }, []);
+
+  const handleCameraAction = useCallback((kind: CameraActionKind) => {
+    setCameraCommand((prev) => ({
+      kind,
+      seq: (prev?.seq ?? 0) + 1,
+    }));
   }, []);
 
   return (
@@ -373,12 +390,15 @@ export default function App() {
           showRift={showRift}
           showLandmarks={showLandmarks}
           mapMode={mapMode}
+          autoOrbit={autoOrbit}
+          cameraCommand={cameraCommand}
           tourActive={tourActive}
           resetSignal={resetSignal}
           onSelectRegion={handleSelectRegion}
           onSelectTerritory={handleSelectZone}
           onSelectPlace={handleSelectPlace}
           onBearingChange={setBearingDeg}
+          onViewModeChange={setIsTopDown}
           onReady={handleSceneReady}
         />
       </Suspense>
@@ -392,6 +412,8 @@ export default function App() {
         showRift={showRift}
         showLandmarks={showLandmarks}
         mapMode={mapMode}
+        autoOrbit={autoOrbit}
+        isTopDown={isTopDown}
         tourActive={tourActive}
         tourPaused={tourPaused}
         tourIndex={tourIndex}
@@ -403,6 +425,8 @@ export default function App() {
         onToggleRift={() => setShowRift((v) => !v)}
         onToggleLandmarks={() => setShowLandmarks((v) => !v)}
         onToggleMapMode={handleToggleMapMode}
+        onToggleAutoOrbit={handleToggleAutoOrbit}
+        onCameraAction={handleCameraAction}
         onToggleTour={handleToggleTour}
         onTourTogglePause={handleTourTogglePause}
         onTourStep={handleTourStep}
